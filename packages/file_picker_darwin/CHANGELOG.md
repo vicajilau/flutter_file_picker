@@ -1,6 +1,6 @@
 ## 2.6.0
 
-- `saveFile()` limits the macOS save panel to `allowedExtensions` again, so the user can type any of them. The panel forces one of them, so typing `Report.pdf` saves `Report.pdf.jpg`. Without it, the panel accepts the extension of the file name. iOS ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+- `saveFile()` limits the macOS save panel to `allowedExtensions` again, and the panel forces one of them. iOS ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
 
 ## 2.5.2
 

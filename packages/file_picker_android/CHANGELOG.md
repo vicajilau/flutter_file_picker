@@ -1,6 +1,6 @@
 ## 2.2.3
 
-- `saveFile()` takes the new `allowedExtensions` parameter of `file_picker_platform_interface` 4.4.0, which it ignores. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+- `saveFile()` takes the new `allowedExtensions` parameter and ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
 
 ## 2.2.2
 
