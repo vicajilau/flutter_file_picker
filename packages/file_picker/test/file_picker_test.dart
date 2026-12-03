@@ -51,6 +51,25 @@ class MockFilePickerPlatform extends FilePickerPlatform
     skipEntitlementsChecksCalled = true;
   }
 
+  List<String>? lastAllowedExtensions;
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    lastAllowedExtensions = allowedExtensions;
+    return null;
+  }
+
   PickDirectoryCall? lastPickDirectory;
 
   @override
@@ -125,6 +144,19 @@ void main() {
       expect(files.first.path, testFilePath);
     },
   );
+
+  test('saveFile forwards allowedExtensions to the platform', () async {
+    final mockPlatform = MockFilePickerPlatform();
+    FilePickerPlatform.instance = mockPlatform;
+
+    await FilePicker.saveFile(
+      fileName: 'a.jpg',
+      bytes: Uint8List.fromList([1]),
+      allowedExtensions: ['jpg', 'png'],
+    );
+
+    expect(mockPlatform.lastAllowedExtensions, ['jpg', 'png']);
+  });
 
   test('pickDirectory delegates to the platform and returns its Uri', () async {
     final mockPlatform = MockFilePickerPlatform();

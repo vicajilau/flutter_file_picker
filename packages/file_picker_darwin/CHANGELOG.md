@@ -1,3 +1,7 @@
+## 2.6.0
+
+- `saveFile()` limits the macOS save panel to `allowedExtensions` again, so the user can type any of them. Without it, the panel accepts the extension of the file name. iOS ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.5.2
 
 - Fixed `saveFile()` on iOS leaving its temporary export file behind after a save, a cancel or a failure. It is now deleted when the request ends, since the destination holds its own copy. [#2356](https://github.com/vicajilau/flutter_file_picker/issues/2356)

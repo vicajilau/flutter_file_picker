@@ -198,6 +198,8 @@ abstract class FilePickerPlatform extends PlatformInterface {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
+  /// The [allowedExtensions], if provided, limit the file types the save dialog accepts, without
+  /// a leading dot (e.g. `['jpg', 'png']`). Implementations that cannot limit the dialog ignore it.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
@@ -212,6 +214,7 @@ abstract class FilePickerPlatform extends PlatformInterface {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),

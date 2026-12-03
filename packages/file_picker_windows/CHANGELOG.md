@@ -1,3 +1,7 @@
+## 2.1.0
+
+- `saveFile()` limits the save dialog to `allowedExtensions` again, so the user can type any of them, and the first one is added when none is typed. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.0.2
 
 - Fixed `pickFiles()`, `pickFile()` and `saveFile()` never completing when the dialog failed, such as with an `initialDirectory` that does not exist. They now throw the error. [#2314](https://github.com/vicajilau/flutter_file_picker/pull/2314)
