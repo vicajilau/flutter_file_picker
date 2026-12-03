@@ -210,8 +210,8 @@ abstract final class FilePicker {
   /// leading dot (e.g. `['jpg', 'png']`). macOS, Windows and Linux only save with one of them, and
   /// add the first when none or another is typed, so `Report.pdf` is saved as `Report.pdf.jpg`. On
   /// Linux that happens after the dialog, which opens again with the final name if that file
-  /// exists. Android, iOS and web ignore it, since they do not let the user type a name, although
-  /// the system may add an extension of its own, as iOS does for the type of the content.
+  /// exists. Android, iOS and web ignore it, since the system decides the name, and it may add an
+  /// extension of its own, as iOS does for the type of the content.
   ///
   /// The plugin does not convert [bytes], so check the extension of the returned [Uri] if the app
   /// writes a different format for each one.
