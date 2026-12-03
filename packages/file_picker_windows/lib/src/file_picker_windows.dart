@@ -208,6 +208,7 @@ class FilePickerWindows extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const FilePickerWindowsOptions(),
@@ -222,6 +223,10 @@ class FilePickerWindows extends FilePickerPlatform {
         defaultFileName: fileName,
         dialogTitle: dialogTitle,
         initialDirectory: initialDirectory,
+        type: allowedExtensions?.isNotEmpty ?? false
+            ? FileType.custom
+            : FileType.any,
+        allowedExtensions: allowedExtensions,
         lockParentWindow: resolved.lockParentWindow,
         confirmOverwrite: true,
         parentWindowHandle: resolved.parentWindowHandle,

@@ -89,10 +89,10 @@ The iOS and macOS native implementations live under the shared Darwin source tre
    * Platform specific APIs now only live in their platform package. Add `file_picker_darwin` as a direct dependency and call it on `FilePickerDarwin`:
    * **v13**: `await FilePicker.skipEntitlementsChecks();`
    * **v14**: `if (FilePickerPlatform.instance case final FilePickerDarwin darwin) await darwin.skipEntitlementsChecks();`
-5. **`type` and `allowedExtensions` Removed from `saveFile()`**:
-   * They never had any effect on `saveFile()`, so just drop them.
+5. **`type` Removed from `saveFile()`**:
+   * It never had any effect on `saveFile()`, so just drop it. `allowedExtensions` stays, and macOS and Windows use it again.
    * **v13**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes, type: FileType.custom, allowedExtensions: ['pdf']);`
-   * **v14**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes);`
+   * **v14**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes, allowedExtensions: ['pdf']);`
 
 6. **Android Custom Filters Reject Extensions Without a MIME Type**:
    * With `FileType.custom`, any extension that Android cannot map to a MIME type now throws a `PlatformException` with code `unsupported_extension` before the picker opens. Its message identifies the first such extension. This applies to a mixed list such as `['abc', 'zip']` and to a list where none are known, such as `['abc']` or `['abc', 'qzx']`. Which extensions Android knows depends on the device and its version: `xyz`, `pfx` and `p12`, for example, are known on Android 17. Previously unknown extensions were omitted, or an all-unknown list opened an unrestricted picker.

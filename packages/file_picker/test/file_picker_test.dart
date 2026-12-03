@@ -44,6 +44,7 @@ typedef PickDirectoryCall = ({
 class MockFilePickerPlatform extends FilePickerPlatform
     with MockPlatformInterfaceMixin {
   DarwinOptions? lastDarwinOptions;
+  List<String>? lastAllowedExtensions;
 
   PickDirectoryCall? lastPickDirectory;
 
@@ -128,6 +129,7 @@ class MockFilePickerPlatform extends FilePickerPlatform
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -135,6 +137,7 @@ class MockFilePickerPlatform extends FilePickerPlatform
     WebOptions webOptions = const WebOptions(),
   }) async {
     lastDarwinOptions = darwinOptions;
+    lastAllowedExtensions = allowedExtensions;
     return null;
   }
 }
@@ -221,6 +224,15 @@ void main() {
         darwinOptions: options,
       );
       expect(mockPlatform.lastDarwinOptions, same(options));
+    });
+
+    test('saveFile forwards allowedExtensions', () async {
+      await FilePicker.saveFile(
+        fileName: 'a.jpg',
+        bytes: Uint8List.fromList([1]),
+        allowedExtensions: ['jpg', 'png'],
+      );
+      expect(mockPlatform.lastAllowedExtensions, ['jpg', 'png']);
     });
 
     test('rejects non-automatic modes with compression', () {

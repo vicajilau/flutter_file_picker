@@ -183,6 +183,10 @@ abstract final class FilePicker {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
+  /// The [allowedExtensions], if provided, limit the file types the dialog accepts, without a
+  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. Both let the user pick
+  /// any of them by typing the extension, and add the first one when none is typed. The other
+  /// platforms ignore it. Without it, the dialog accepts the extension of [fileName].
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
@@ -210,6 +214,7 @@ abstract final class FilePicker {
     String mimeType = 'application/octet-stream',
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -222,6 +227,7 @@ abstract final class FilePicker {
       mimeType: mimeType,
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
+      allowedExtensions: allowedExtensions,
       onFileSaving: onFileSaving,
       darwinOptions: darwinOptions,
       windowsOptions: windowsOptions,
