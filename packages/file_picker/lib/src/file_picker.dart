@@ -211,7 +211,7 @@ abstract final class FilePicker {
   /// add the first when none or another is typed, so `Report.pdf` is saved as `Report.pdf.jpg`. On
   /// Linux that happens after the dialog, which opens again with the final name if that file
   /// exists. Android, iOS and web ignore it, since the system decides the name, and it may add an
-  /// extension of its own, as iOS does for the type of the content.
+  /// extension of its own, from the type of the suggested name or of the content.
   ///
   /// The plugin does not convert [bytes], so check the extension of the returned [Uri] if the app
   /// writes a different format for each one.
