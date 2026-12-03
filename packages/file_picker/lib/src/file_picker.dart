@@ -211,10 +211,9 @@ abstract final class FilePicker {
   /// them by typing the extension, and the first one is added when none is typed. The other
   /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
   ///
-  /// The two platforms differ when the user types another extension. macOS forces one of the
-  /// listed ones, so `Report.pdf` is saved as `Report.pdf.jpg`. Windows only filters the list and
-  /// saves the typed name as is. The plugin writes [bytes] under whatever name comes back, so if
-  /// the extension matters, check the one of the returned [Uri].
+  /// When the user types another extension, both force one of the listed ones, so `Report.pdf`
+  /// is saved as `Report.pdf.jpg`. The plugin does not convert [bytes], so check the extension of
+  /// the returned [Uri] if the app writes a different format for each one.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
