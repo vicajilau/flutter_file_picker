@@ -200,7 +200,7 @@ abstract class FilePickerPlatform extends PlatformInterface {
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
   /// The [allowedExtensions], if provided, limit the file types the save dialog accepts, without
   /// a leading dot (e.g. `['jpg', 'png']`). Implementations that cannot limit the dialog ignore it.
-  /// macOS, Windows and Linux also force one of them when the user types another extension.
+  /// macOS, Windows and Linux only save with one of them. Android, iOS and web ignore it.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///

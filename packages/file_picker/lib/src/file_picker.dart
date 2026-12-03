@@ -206,15 +206,15 @@ abstract final class FilePicker {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
-  /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS, Windows and Linux use it. The user can pick
-  /// any of them by typing the extension, and the first one is added when none is typed. The other
-  /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
+  /// The [allowedExtensions], if provided, limit the extensions the save dialog accepts, without a
+  /// leading dot (e.g. `['jpg', 'png']`). macOS, Windows and Linux only save with one of them, and
+  /// add the first when none or another is typed, so `Report.pdf` is saved as `Report.pdf.jpg`. On
+  /// Linux that happens after the dialog, which opens again with the final name if that file
+  /// exists. Android, iOS and web ignore it, since they do not let the user type a name, although
+  /// the system may add an extension of its own, as iOS does for the type of the content.
   ///
-  /// When the user types another extension, all three force one of the listed ones, so
-  /// `Report.pdf` is saved as `Report.pdf.jpg`. On Linux that happens after the dialog, which opens
-  /// again with the final name if that file exists. The plugin does not convert [bytes], so check
-  /// the extension of the returned [Uri] if the app writes a different format for each one.
+  /// The plugin does not convert [bytes], so check the extension of the returned [Uri] if the app
+  /// writes a different format for each one.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
