@@ -180,6 +180,12 @@ class FilePickerLinux extends FilePickerPlatform {
         options,
         fileName: fileName,
         initialDirectory: initialDirectory,
+        filter: Filter(
+          allowedExtensions?.isNotEmpty ?? false
+              ? FileType.custom
+              : FileType.any,
+          allowedExtensions,
+        ),
       ),
     );
 
@@ -260,10 +266,13 @@ class FilePickerLinux extends FilePickerPlatform {
     FilePickerLinuxOptions options, {
     required String fileName,
     String? initialDirectory,
+    Filter? filter,
   }) {
     return {
       ..._requestOptions(options, initialDirectory),
       'current_name': DBusString(fileName),
+      if (filter != null && filter.info.isNotEmpty)
+        'filters': filter.toDBusArray(),
     };
   }
 
