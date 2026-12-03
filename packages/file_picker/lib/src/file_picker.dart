@@ -207,13 +207,15 @@ abstract final class FilePicker {
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
   /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. The user can pick any of
-  /// them by typing the extension, and the first one is added when none is typed. The other
+  /// leading dot (e.g. `['jpg', 'png']`). Only macOS, Windows and Linux use it. The user can pick
+  /// any of them by typing the extension, and the first one is added when none is typed. The other
   /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
   ///
-  /// When the user types another extension, both force one of the listed ones, so `Report.pdf`
-  /// is saved as `Report.pdf.jpg`. The plugin does not convert [bytes], so check the extension of
-  /// the returned [Uri] if the app writes a different format for each one.
+  /// When the user types another extension, all three force one of the listed ones, so
+  /// `Report.pdf` is saved as `Report.pdf.jpg`. On Linux that happens after the dialog, so a file
+  /// that already has the final name is overwritten without asking. The plugin does not convert
+  /// [bytes], so check the extension of the returned [Uri] if the app writes a different format
+  /// for each one.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
