@@ -1,3 +1,7 @@
+## 4.2.3
+
+- `saveFile()` takes the new `allowedExtensions` parameter of `file_picker_platform_interface` 4.5.0, which it ignores. Requires `file_picker_platform_interface` 4.5.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 4.2.2
 
 - Documented in the README that `saveFile()` holds the whole file in memory, that Safari cannot save a file of 2 GiB or more, and how to run the WebAssembly build on Safari and Firefox. [#2354](https://github.com/vicajilau/flutter_file_picker/pull/2354)

@@ -206,6 +206,10 @@ abstract final class FilePicker {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
+  /// The [allowedExtensions], if provided, limit the file types the dialog accepts, without a
+  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. Both let the user pick
+  /// any of them by typing the extension, and add the first one when none is typed. The other
+  /// platforms ignore it. Without it, the dialog accepts the extension of [fileName].
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
@@ -238,22 +242,35 @@ abstract final class FilePicker {
       'This parameter will be removed in file_picker v14.0.0.',
     )
     FileType type = FileType.any,
-    @Deprecated(
-      'Has no effect, saveFile() never used it. '
-      'This parameter will be removed in file_picker v14.0.0.',
-    )
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) {
+    // `file_picker_darwin` 2.5.0 to 2.5.2 cannot take `allowedExtensions`, and an
+    // app locked to one of them would fail on any call that names it, even with
+    // null. Leave it out unless it is set, so only a call that uses it needs 2.6.0.
+    if (allowedExtensions == null) {
+      return FilePickerPlatform.instance.saveFile(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: mimeType,
+        dialogTitle: dialogTitle,
+        initialDirectory: initialDirectory,
+        onFileSaving: onFileSaving,
+        windowsOptions: windowsOptions,
+        linuxOptions: linuxOptions,
+        webOptions: webOptions,
+      );
+    }
     return FilePickerPlatform.instance.saveFile(
       fileName: fileName,
       bytes: bytes,
       mimeType: mimeType,
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
+      allowedExtensions: allowedExtensions,
       onFileSaving: onFileSaving,
       windowsOptions: windowsOptions,
       linuxOptions: linuxOptions,
