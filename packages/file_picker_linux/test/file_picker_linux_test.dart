@@ -231,6 +231,22 @@ void main() {
     });
   });
 
+  group('FilePickerLinux.splitPath', () {
+    test('splits the folder from the file name', () {
+      final split = FilePickerLinux.splitPath('/home/user/a b.pdf.jpg');
+
+      expect(split.folder, '/home/user');
+      expect(split.name, 'a b.pdf.jpg');
+    });
+
+    test('keeps the root folder', () {
+      final split = FilePickerLinux.splitPath('/a.jpg');
+
+      expect(split.folder, '/');
+      expect(split.name, 'a.jpg');
+    });
+  });
+
   group('FilePickerLinux.withAllowedExtension', () {
     const allowed = ['jpg', 'png'];
 

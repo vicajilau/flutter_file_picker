@@ -172,35 +172,47 @@ class FilePickerLinux extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     final options = resolveOptions(linuxOptions);
-
-    final replyPath = await xdpChooser.callSaveFile(
-      formatParentWindow(options.parentWindow),
-      dialogTitle ?? "flutter picker",
-      saveFileOptions(
-        options,
-        fileName: fileName,
-        initialDirectory: initialDirectory,
-        filter: Filter(
-          allowedExtensions?.isNotEmpty ?? false
-              ? FileType.custom
-              : FileType.any,
-          allowedExtensions,
-        ),
-      ),
+    final filter = Filter(
+      allowedExtensions?.isNotEmpty ?? false ? FileType.custom : FileType.any,
+      allowedExtensions,
     );
 
-    var savedFilePath = (await _awaitPaths(replyPath))?.firstOrNull;
+    var suggestedName = fileName;
+    var folder = initialDirectory;
+    while (true) {
+      final replyPath = await xdpChooser.callSaveFile(
+        formatParentWindow(options.parentWindow),
+        dialogTitle ?? "flutter picker",
+        saveFileOptions(
+          options,
+          fileName: suggestedName,
+          initialDirectory: folder,
+          filter: filter,
+        ),
+      );
 
-    if (savedFilePath != null) {
+      final typedPath = (await _awaitPaths(replyPath))?.firstOrNull;
+      if (typedPath == null) {
+        return null;
+      }
+
       // The portal only offers the filter as a hint and saves whatever name
       // was typed, so enforce the list here, like macOS and Windows do.
-      savedFilePath = withAllowedExtension(savedFilePath, allowedExtensions);
-      final file = File(savedFilePath);
-      await file.writeAsBytes(bytes);
+      final savedFilePath = withAllowedExtension(typedPath, allowedExtensions);
+
+      // The portal only asked before replacing the typed name. If the name
+      // with the extension added is taken, ask again with that name, so the
+      // portal asks before replacing it.
+      if (savedFilePath != typedPath && await File(savedFilePath).exists()) {
+        final split = splitPath(savedFilePath);
+        folder = split.folder;
+        suggestedName = split.name;
+        continue;
+      }
+
+      await File(savedFilePath).writeAsBytes(bytes);
       return Uri.file(savedFilePath);
     }
-
-    return null;
   }
 
   /// Waits for the portal's response to the request at [replyPath] and
@@ -277,6 +289,16 @@ class FilePickerLinux extends FilePickerPlatform {
       if (filter != null && filter.info.isNotEmpty)
         'filters': filter.toDBusArray(),
     };
+  }
+
+  /// The folder and the file name of [path].
+  @visibleForTesting
+  static ({String folder, String name}) splitPath(String path) {
+    final slash = path.lastIndexOf('/');
+    return (
+      folder: slash <= 0 ? '/' : path.substring(0, slash),
+      name: path.substring(slash + 1),
+    );
   }
 
   /// [path] with the first of [allowedExtensions] appended, unless it already

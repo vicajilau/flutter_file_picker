@@ -1,6 +1,6 @@
 ## 2.0.6
 
-- `saveFile()` takes the new `allowedExtensions` parameter. It is offered as a filter and forces one of them, as on macOS and Windows. That happens after the dialog, so an existing file with the final name is overwritten without asking. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+- `saveFile()` takes the new `allowedExtensions` parameter. It is offered as a filter and forces one of them, as on macOS and Windows. That happens after the dialog, which opens again with the final name if that file exists, so the portal asks before replacing it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
 
 ## 2.0.5
 
