@@ -383,11 +383,10 @@ final class MacOSFilePickerHandler: NSObject, FlutterStreamHandler {
         }
     }
 
-    /// `saveFile()` never forwards `allowedExtensions` down to the native save
-    /// dialog, so `applyExtensions` has nothing to enforce and `NSSavePanel`
-    /// won't append or require any extension. Fall back to the extension of
-    /// the suggested file name, so a name like "Report.txt" still enforces
-    /// ".txt" even though no explicit extension list reached this call.
+    /// Without `allowedExtensions`, `applyExtensions` has nothing to enforce and
+    /// `NSSavePanel` won't append or require any extension. Fall back to the
+    /// extension of the suggested file name, so a name like "Report.txt" still
+    /// enforces ".txt" even though no explicit extension list reached this call.
     ///
     /// Extensions the system does not know produce a dynamic `UTType` that
     /// stores its extension lowercased, so `NSSavePanel` would not recognize

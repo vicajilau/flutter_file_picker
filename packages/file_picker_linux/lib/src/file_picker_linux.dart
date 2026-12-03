@@ -165,32 +165,54 @@ class FilePickerLinux extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const FilePickerLinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) async {
     final options = resolveOptions(linuxOptions);
-
-    final replyPath = await xdpChooser.callSaveFile(
-      formatParentWindow(options.parentWindow),
-      dialogTitle ?? "flutter picker",
-      saveFileOptions(
-        options,
-        fileName: fileName,
-        initialDirectory: initialDirectory,
-      ),
+    final filter = Filter(
+      allowedExtensions?.isNotEmpty ?? false ? FileType.custom : FileType.any,
+      allowedExtensions,
     );
 
-    final savedFilePath = (await _awaitPaths(replyPath))?.firstOrNull;
+    var suggestedName = fileName;
+    var folder = initialDirectory;
+    while (true) {
+      final replyPath = await xdpChooser.callSaveFile(
+        formatParentWindow(options.parentWindow),
+        dialogTitle ?? "flutter picker",
+        saveFileOptions(
+          options,
+          fileName: suggestedName,
+          initialDirectory: folder,
+          filter: filter,
+        ),
+      );
 
-    if (savedFilePath != null) {
-      final file = File(savedFilePath);
-      await file.writeAsBytes(bytes);
+      final typedPath = (await _awaitPaths(replyPath))?.firstOrNull;
+      if (typedPath == null) {
+        return null;
+      }
+
+      // The portal only offers the filter as a hint and saves whatever name
+      // was typed, so enforce the list here, like macOS and Windows do.
+      final savedFilePath = withAllowedExtension(typedPath, allowedExtensions);
+
+      // The portal only asked before replacing the typed name. If the name
+      // with the extension added is taken, ask again with that name, so the
+      // portal asks before replacing it.
+      if (savedFilePath != typedPath && await File(savedFilePath).exists()) {
+        final split = splitPath(savedFilePath);
+        folder = split.folder;
+        suggestedName = split.name;
+        continue;
+      }
+
+      await File(savedFilePath).writeAsBytes(bytes);
       return Uri.file(savedFilePath);
     }
-
-    return null;
   }
 
   /// Waits for the portal's response to the request at [replyPath] and
@@ -259,11 +281,45 @@ class FilePickerLinux extends FilePickerPlatform {
     FilePickerLinuxOptions options, {
     required String fileName,
     String? initialDirectory,
+    Filter? filter,
   }) {
     return {
       ..._requestOptions(options, initialDirectory),
       'current_name': DBusString(fileName),
+      if (filter != null && filter.info.isNotEmpty)
+        'filters': filter.toDBusArray(),
     };
+  }
+
+  /// The folder and the file name of [path].
+  @visibleForTesting
+  static ({String folder, String name}) splitPath(String path) {
+    final slash = path.lastIndexOf('/');
+    return (
+      folder: slash <= 0 ? '/' : path.substring(0, slash),
+      name: path.substring(slash + 1),
+    );
+  }
+
+  /// [path] with the first of [allowedExtensions] appended, unless it already
+  /// ends in one of them (ignoring case).
+  @visibleForTesting
+  static String withAllowedExtension(
+    String path,
+    List<String>? allowedExtensions,
+  ) {
+    final allowed = [
+      for (final ext in allowedExtensions ?? const <String>[])
+        ext.startsWith('.') ? ext.substring(1) : ext,
+    ].where((ext) => ext.isNotEmpty).toList();
+    if (allowed.isEmpty) {
+      return path;
+    }
+    final lowerPath = path.toLowerCase();
+    if (allowed.any((ext) => lowerPath.endsWith('.${ext.toLowerCase()}'))) {
+      return path;
+    }
+    return '$path.${allowed.first}';
   }
 
   /// The file paths in a portal response, or `null` if [status] says the

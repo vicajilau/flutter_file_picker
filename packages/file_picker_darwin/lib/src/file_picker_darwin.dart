@@ -255,6 +255,7 @@ class FilePickerDarwin extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
@@ -284,14 +285,19 @@ class FilePickerDarwin extends FilePickerPlatform {
         );
       }
 
-      final String? savedPath = await methodChannel
-          .invokeMethod<String>("save", {
-            'viewId': ?viewId,
-            "fileName": fileName,
-            "fileType": mimeType,
-            "initialDirectory": initialDirectory,
-            if (!isMacOS) "bytes": bytes,
-          });
+      final String? savedPath = await methodChannel.invokeMethod<String>(
+        "save",
+        {
+          'viewId': ?viewId,
+          "fileName": fileName,
+          "fileType": mimeType,
+          "initialDirectory": initialDirectory,
+          // Only the macOS panel can limit the file types.
+          if (isMacOS && allowedExtensions != null)
+            "allowedExtensions": allowedExtensions,
+          if (!isMacOS) "bytes": bytes,
+        },
+      );
 
       if (savedPath != null && isMacOS) {
         await File(savedPath).writeAsBytes(bytes);

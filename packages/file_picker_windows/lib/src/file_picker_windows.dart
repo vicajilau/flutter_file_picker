@@ -223,6 +223,7 @@ class FilePickerWindows extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const FilePickerWindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
@@ -236,6 +237,10 @@ class FilePickerWindows extends FilePickerPlatform {
         defaultFileName: fileName,
         dialogTitle: dialogTitle,
         initialDirectory: initialDirectory,
+        type: allowedExtensions?.isNotEmpty ?? false
+            ? FileType.custom
+            : FileType.any,
+        allowedExtensions: allowedExtensions,
         lockParentWindow: resolved.lockParentWindow,
         confirmOverwrite: true,
         parentWindowHandle: resolved.parentWindowHandle,
@@ -341,6 +346,10 @@ class FilePickerWindows extends FilePickerPlatform {
             fileDialog.getOptions() | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR;
         if (args.confirmOverwrite) {
           options |= FOS_OVERWRITEPROMPT;
+        }
+        // Only the listed extensions can be saved, as on macOS.
+        if (args.type == FileType.custom) {
+          options |= FOS_STRICTFILETYPES;
         }
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 

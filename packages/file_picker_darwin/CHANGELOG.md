@@ -1,3 +1,7 @@
+## 2.6.0
+
+- `saveFile()` limits the macOS save panel to `allowedExtensions` again, and the panel forces one of them. iOS ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.5.3
 
 - Fixed the iOS save sheet doing nothing on Save when `clearTemporaryFiles()` was called while it was open. The file being exported is now left in place until the save ends. [#2366](https://github.com/vicajilau/flutter_file_picker/issues/2366)

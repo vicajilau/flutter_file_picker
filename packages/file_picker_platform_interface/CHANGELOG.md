@@ -1,3 +1,7 @@
+## 4.4.0
+
+- `saveFile()` takes `allowedExtensions` again. Implementations must add it to their overrides, and may ignore it. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 4.3.0
 
 - Added `FilePickerPlatform.pickDirectory()`, which returns the `Uri` of the picked directory. By default it calls `getDirectoryPath()` and turns the path into a `file` URI, so existing implementations keep working.

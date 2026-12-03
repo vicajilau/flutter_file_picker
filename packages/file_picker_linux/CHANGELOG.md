@@ -1,3 +1,7 @@
+## 2.0.6
+
+- `saveFile()` takes the new `allowedExtensions` parameter. It is offered as a filter, and the file is saved with one of them, as on macOS and Windows. The dialog opens again with the final name if that file exists. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.0.5
 
 - Fixed `FileType.media` not offering `.webp` images, which `FileType.image` already did. The media filter is now built from the image and video lists, so it can no longer drift from them. [#2360](https://github.com/vicajilau/flutter_file_picker/pull/2360)
