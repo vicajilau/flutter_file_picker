@@ -206,10 +206,15 @@ abstract final class FilePicker {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
-  /// The [allowedExtensions], if provided, limit the file types the dialog accepts, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. Both let the user pick
-  /// any of them by typing the extension, and add the first one when none is typed. The other
-  /// platforms ignore it. Without it, the dialog accepts the extension of [fileName].
+  /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
+  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. The user can pick any of
+  /// them by typing the extension, and the first one is added when none is typed. The other
+  /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
+  ///
+  /// The two platforms differ when the user types another extension. macOS forces one of the
+  /// listed ones, so `Report.pdf` is saved as `Report.pdf.jpg`. Windows only filters the list and
+  /// saves the typed name as is. The plugin writes [bytes] under whatever name comes back, so if
+  /// the extension matters, check the one of the returned [Uri].
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
