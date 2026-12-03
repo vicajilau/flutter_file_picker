@@ -231,6 +231,53 @@ void main() {
     });
   });
 
+  group('FilePickerLinux.withAllowedExtension', () {
+    const allowed = ['jpg', 'png'];
+
+    test('appends the first extension when the typed one is not allowed', () {
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/Celonis.pdf', allowed),
+        '/tmp/Celonis.pdf.jpg',
+      );
+    });
+
+    test('appends the first extension when none was typed', () {
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/foto', allowed),
+        '/tmp/foto.jpg',
+      );
+    });
+
+    test('keeps an allowed extension, ignoring case', () {
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/foto.png', allowed),
+        '/tmp/foto.png',
+      );
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/foto.PNG', allowed),
+        '/tmp/foto.PNG',
+      );
+    });
+
+    test('accepts extensions written with a leading dot', () {
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/foto', ['.png']),
+        '/tmp/foto.png',
+      );
+    });
+
+    test('leaves the path alone without allowed extensions', () {
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/a.pdf', null),
+        '/tmp/a.pdf',
+      );
+      expect(
+        FilePickerLinux.withAllowedExtension('/tmp/a.pdf', []),
+        '/tmp/a.pdf',
+      );
+    });
+  });
+
   group('FilePickerLinux.pathsFromResponse', () {
     DBusValue uris(List<String> values) => DBusArray.string(values);
 

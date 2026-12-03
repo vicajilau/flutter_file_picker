@@ -1,6 +1,6 @@
 ## 2.0.6
 
-- `saveFile()` takes the new `allowedExtensions` parameter and ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+- `saveFile()` takes the new `allowedExtensions` parameter. It is offered as a filter in the dialog, and a name typed with another extension gets the first listed one added, as on macOS and Windows. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
 
 ## 2.0.5
 

@@ -189,9 +189,12 @@ class FilePickerLinux extends FilePickerPlatform {
       ),
     );
 
-    final savedFilePath = (await _awaitPaths(replyPath))?.firstOrNull;
+    var savedFilePath = (await _awaitPaths(replyPath))?.firstOrNull;
 
     if (savedFilePath != null) {
+      // The portal only offers the filter as a hint and saves whatever name
+      // was typed, so enforce the list here, like macOS and Windows do.
+      savedFilePath = withAllowedExtension(savedFilePath, allowedExtensions);
       final file = File(savedFilePath);
       await file.writeAsBytes(bytes);
       return Uri.file(savedFilePath);
@@ -274,6 +277,27 @@ class FilePickerLinux extends FilePickerPlatform {
       if (filter != null && filter.info.isNotEmpty)
         'filters': filter.toDBusArray(),
     };
+  }
+
+  /// [path] with the first of [allowedExtensions] appended, unless it already
+  /// ends in one of them (ignoring case).
+  @visibleForTesting
+  static String withAllowedExtension(
+    String path,
+    List<String>? allowedExtensions,
+  ) {
+    final allowed = [
+      for (final ext in allowedExtensions ?? const <String>[])
+        ext.startsWith('.') ? ext.substring(1) : ext,
+    ].where((ext) => ext.isNotEmpty).toList();
+    if (allowed.isEmpty) {
+      return path;
+    }
+    final lowerPath = path.toLowerCase();
+    if (allowed.any((ext) => lowerPath.endsWith('.${ext.toLowerCase()}'))) {
+      return path;
+    }
+    return '$path.${allowed.first}';
   }
 
   /// The file paths in a portal response, or `null` if [status] says the
