@@ -347,6 +347,10 @@ class FilePickerWindows extends FilePickerPlatform {
         if (args.confirmOverwrite) {
           options |= FOS_OVERWRITEPROMPT;
         }
+        // Only the listed extensions can be saved, as on macOS.
+        if (args.type == FileType.custom) {
+          options |= FOS_STRICTFILETYPES;
+        }
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
         fileDialog.setTitle(arena.pcwstr(args.dialogTitle ?? 'Save File'));
