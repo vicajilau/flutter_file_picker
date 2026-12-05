@@ -16,9 +16,28 @@ import 'windows_platform_file.dart';
 /// recent-documents list. Without [FOS_DONTADDTORECENT] Windows records every
 /// picked file under the process AppUserModelID, so imported and exported
 /// files show up in the app's taskbar Jump List.
-@visibleForTesting
-final int commonDialogOptions =
+final int _commonDialogOptions =
     FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR | FOS_DONTADDTORECENT;
+
+/// The options of the folder dialog, given the dialog's [defaults].
+@visibleForTesting
+int folderDialogOptions(int defaults) =>
+    defaults | FOS_PICKFOLDERS | _commonDialogOptions;
+
+/// The options of the open-file dialog, given the dialog's [defaults].
+@visibleForTesting
+int openDialogOptions(int defaults, {required bool allowMultiple}) =>
+    defaults |
+    FOS_FILEMUSTEXIST |
+    _commonDialogOptions |
+    (allowMultiple ? FOS_ALLOWMULTISELECT : 0);
+
+/// The options of the save-file dialog, given the dialog's [defaults].
+@visibleForTesting
+int saveDialogOptions(int defaults, {required bool confirmOverwrite}) =>
+    defaults |
+    _commonDialogOptions |
+    (confirmOverwrite ? FOS_OVERWRITEPROMPT : 0);
 
 /// An implementation of [FilePickerPlatform] for Windows.
 class FilePickerWindows extends FilePickerPlatform {
@@ -170,8 +189,7 @@ class FilePickerWindows extends FilePickerPlatform {
       return using((arena) {
         final fileDialog = arena.com<IFileOpenDialog>(FileOpenDialog);
 
-        final options =
-            fileDialog.getOptions() | FOS_PICKFOLDERS | commonDialogOptions;
+        final options = folderDialogOptions(fileDialog.getOptions());
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
         fileDialog.setTitle(arena.pcwstr(dialogTitle ?? 'Select Folder'));
@@ -271,11 +289,10 @@ class FilePickerWindows extends FilePickerPlatform {
       return using((arena) {
         final fileDialog = arena.com<IFileOpenDialog>(FileOpenDialog);
 
-        var options =
-            fileDialog.getOptions() | FOS_FILEMUSTEXIST | commonDialogOptions;
-        if (args.allowMultiple) {
-          options |= FOS_ALLOWMULTISELECT;
-        }
+        final options = openDialogOptions(
+          fileDialog.getOptions(),
+          allowMultiple: args.allowMultiple,
+        );
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
         fileDialog.setTitle(arena.pcwstr(args.dialogTitle ?? 'Select File'));
@@ -340,10 +357,10 @@ class FilePickerWindows extends FilePickerPlatform {
       return using((arena) {
         final fileDialog = arena.com<IFileSaveDialog>(FileSaveDialog);
 
-        var options = fileDialog.getOptions() | commonDialogOptions;
-        if (args.confirmOverwrite) {
-          options |= FOS_OVERWRITEPROMPT;
-        }
+        final options = saveDialogOptions(
+          fileDialog.getOptions(),
+          confirmOverwrite: args.confirmOverwrite,
+        );
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
         fileDialog.setTitle(arena.pcwstr(args.dialogTitle ?? 'Save File'));

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:windows_file_picker/src/file_picker_windows.dart'
-    show commonDialogOptions;
+    show folderDialogOptions, openDialogOptions, saveDialogOptions;
 import 'package:windows_file_picker/src/open_save_file_args.dart';
 import 'package:windows_file_picker/windows_file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,12 +14,57 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('FilePickerWindows', () {
-    test('dialogs keep picked files out of the Windows recent list', () {
+    group('dialogs keep picked files out of the Windows recent list', () {
       // Otherwise every imported or exported file shows up in the app's
       // taskbar Jump List, under the process AppUserModelID.
-      expect(commonDialogOptions & FOS_DONTADDTORECENT, FOS_DONTADDTORECENT);
-      expect(commonDialogOptions & FOS_FORCEFILESYSTEM, FOS_FORCEFILESYSTEM);
-      expect(commonDialogOptions & FOS_NOCHANGEDIR, FOS_NOCHANGEDIR);
+      void expectCommonFlags(int options) {
+        expect(options & FOS_DONTADDTORECENT, FOS_DONTADDTORECENT);
+        expect(options & FOS_FORCEFILESYSTEM, FOS_FORCEFILESYSTEM);
+        expect(options & FOS_NOCHANGEDIR, FOS_NOCHANGEDIR);
+      }
+
+      test('folder dialog', () {
+        final options = folderDialogOptions(0);
+        expectCommonFlags(options);
+        expect(options & FOS_PICKFOLDERS, FOS_PICKFOLDERS);
+      });
+
+      test('open dialog', () {
+        for (final allowMultiple in [false, true]) {
+          final options = openDialogOptions(0, allowMultiple: allowMultiple);
+          expectCommonFlags(options);
+          expect(options & FOS_FILEMUSTEXIST, FOS_FILEMUSTEXIST);
+          expect(options & FOS_ALLOWMULTISELECT != 0, allowMultiple);
+        }
+      });
+
+      test('save dialog', () {
+        for (final confirmOverwrite in [false, true]) {
+          final options = saveDialogOptions(
+            0,
+            confirmOverwrite: confirmOverwrite,
+          );
+          expectCommonFlags(options);
+          expect(options & FOS_OVERWRITEPROMPT != 0, confirmOverwrite);
+        }
+      });
+
+      test('the dialog defaults are kept', () {
+        expect(
+          folderDialogOptions(FOS_STRICTFILETYPES) & FOS_STRICTFILETYPES,
+          FOS_STRICTFILETYPES,
+        );
+        expect(
+          openDialogOptions(FOS_STRICTFILETYPES, allowMultiple: false) &
+              FOS_STRICTFILETYPES,
+          FOS_STRICTFILETYPES,
+        );
+        expect(
+          saveDialogOptions(FOS_STRICTFILETYPES, confirmOverwrite: false) &
+              FOS_STRICTFILETYPES,
+          FOS_STRICTFILETYPES,
+        );
+      });
     });
 
     test('registers instance', () {
