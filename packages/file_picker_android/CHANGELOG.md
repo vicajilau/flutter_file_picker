@@ -9,6 +9,11 @@
 - `pickDirectory()`, added in 2.2.0, also takes `darwinOptions`, which it ignores. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Removed `pickFileAndDirectoryPaths()`, which only picked files here, as `pickFiles()` does. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 
+## 2.3.0
+
+- Added `saveFileFromStream()`, which writes a `Stream<Uint8List>` into the document the user picked, one chunk at a time. [#2358](https://github.com/vicajilau/flutter_file_picker/issues/2358)
+- `saveFile()` takes the new `allowedExtensions` parameter and ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.2.2
 
 - Fixed a detached activity being kept in memory, because the plugin left its `EventChannel` handler and its references to the activity in place. [#2365](https://github.com/vicajilau/flutter_file_picker/pull/2365)

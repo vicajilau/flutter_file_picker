@@ -6,6 +6,10 @@
 - **BREAKING CHANGE**: Requires `file_picker_platform_interface` 5.0.0, which no longer has `skipEntitlementsChecks()`. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
 - **BREAKING CHANGE**: Removed `pickFileAndDirectoryPaths()`, which only picked files here, as `pickFiles()` does. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 
+## 2.0.6
+
+- `saveFile()` takes the new `allowedExtensions` parameter and ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.0.5
 
 - Fixed `FileType.media` not offering `.webp` images, which `FileType.image` already did. The media filter is now built from the image and video lists, so it can no longer drift from them. [#2360](https://github.com/vicajilau/flutter_file_picker/pull/2360)
