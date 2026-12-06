@@ -48,14 +48,29 @@ enum PickerTemporaryFiles {
     }
 
     /// Only remove files created by the picker, never unrelated app temp data.
-    static func clear(in temporaryDirectory: URL = URL(
-        fileURLWithPath: NSTemporaryDirectory(),
-        isDirectory: true
-    )) throws {
+    ///
+    /// `export` is the file of a save that is still open. Its directory stays,
+    /// since the picker can no longer save a file that is gone.
+    static func clear(
+        keeping export: URL? = nil,
+        in temporaryDirectory: URL = URL(
+            fileURLWithPath: NSTemporaryDirectory(),
+            isDirectory: true
+        )
+    ) throws {
         let directory = root(in: temporaryDirectory)
         let manager = FileManager.default
-        if manager.fileExists(atPath: directory.path) {
+        guard manager.fileExists(atPath: directory.path) else { return }
+        guard let export else {
             try manager.removeItem(at: directory)
+            return
+        }
+        // Compared by name, a UUID: listing a directory can spell its path
+        // differently, such as through `/private/var`.
+        let keptName = export.deletingLastPathComponent().lastPathComponent
+        for item in try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        where item.lastPathComponent != keptName {
+            try manager.removeItem(at: item)
         }
     }
 }

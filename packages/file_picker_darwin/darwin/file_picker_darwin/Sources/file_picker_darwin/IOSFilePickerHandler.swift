@@ -421,7 +421,7 @@ final class IOSFilePickerHandler: NSObject,
 
     private func clearTemporaryFiles() -> Bool {
         do {
-            try PickerTemporaryFiles.clear()
+            try PickerTemporaryFiles.clear(keeping: exportFile)
             return true
         } catch {
             return false
