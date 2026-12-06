@@ -1,3 +1,7 @@
+## 2.4.3
+
+- `saveFile()` limits the macOS save panel to `allowedExtensions` again, and the panel forces one of them. iOS ignores it. This is a backport for Flutter 3.38 to 3.40, since 2.5.0 and newer require Flutter 3.41. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.4.2
 
 - Fixed `onFileSaving` staying on `picking` when saving fails, and an error of the status stream escaping as an uncaught error.
