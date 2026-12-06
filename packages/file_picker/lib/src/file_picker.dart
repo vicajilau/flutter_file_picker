@@ -252,7 +252,7 @@ abstract final class FilePicker {
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) {
-    // `file_picker_darwin` 2.5.0 to 2.5.3 cannot take `allowedExtensions`, and an
+    // `file_picker_darwin` 2.5.0 to 2.5.2 cannot take `allowedExtensions`, and an
     // app locked to one of them would fail on any call that names it, even with
     // null. Leave it out unless it is set, so only a call that uses it needs 2.6.0.
     if (allowedExtensions == null) {
