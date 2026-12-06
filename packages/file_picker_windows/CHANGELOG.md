@@ -1,10 +1,8 @@
-## 2.2.0
-
-- `saveFile()` limits the save dialog to `allowedExtensions` again, and forces one of them, which 11.x did not. Requires `file_picker_platform_interface` 4.5.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
 
 ## 2.1.0
 
 - Picked files and folders are no longer added to the Windows recent documents list, so they stop showing in the app's taskbar Jump List. Set `WindowsOptions.addToRecent` to `true` to keep the previous behavior.
+- `saveFile()` limits the save dialog to `allowedExtensions` again, and forces one of them, which 11.x did not. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
 
 ## 2.0.2
 

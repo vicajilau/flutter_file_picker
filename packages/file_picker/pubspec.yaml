@@ -21,11 +21,11 @@ dependencies:
   flutter:
     sdk: flutter
 
-  file_picker_platform_interface: ^4.5.0
+  file_picker_platform_interface: ^4.4.0
   android_file_picker: ^2.2.3
   file_picker_darwin: ^2.4.3
   file_picker_linux: ^2.0.6
-  windows_file_picker: ^2.2.0
+  windows_file_picker: ^2.1.0
   file_picker_web: ^4.2.3
   cross_file: ^0.3.5+4
 
