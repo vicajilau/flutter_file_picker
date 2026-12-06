@@ -1,3 +1,8 @@
+## 13.5.0
+
+- `saveFile()` passes `allowedExtensions` on again, so the save dialog of macOS and Windows offers those extensions and forces one of them, as macOS did in 11.x. Requires `file_picker_platform_interface` 4.5.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369) This is a fix for the 13.x series. v14 removes the parameter from `saveFile()` and is planned to move it to the platform options.
+- Run `flutter pub upgrade file_picker_darwin` if an app is locked to 2.5.0 to 2.5.3, since a call that sets `allowedExtensions` needs 2.4.3 or 2.6.0 and newer.
+
 ## 13.4.1
 
 - Requires `file_picker_linux` 2.0.5, which offers `.webp` images for `FileType.media`. [#2360](https://github.com/vicajilau/flutter_file_picker/pull/2360)
