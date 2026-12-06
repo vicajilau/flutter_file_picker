@@ -3,14 +3,101 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
+import 'package:windows_file_picker/src/file_picker_windows.dart'
+    show folderDialogOptions, openDialogOptions, saveDialogOptions;
 import 'package:windows_file_picker/src/open_save_file_args.dart';
 import 'package:windows_file_picker/windows_file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:win32/win32.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('FilePickerWindows', () {
+    group('dialogs and the Windows recent list', () {
+      // Otherwise every imported or exported file shows up in the app's
+      // taskbar Jump List, under the process AppUserModelID.
+      void expectCommonFlags(int options, {required bool addToRecent}) {
+        expect(options & FOS_DONTADDTORECENT != 0, !addToRecent);
+        expect(options & FOS_FORCEFILESYSTEM, FOS_FORCEFILESYSTEM);
+        expect(options & FOS_NOCHANGEDIR, FOS_NOCHANGEDIR);
+      }
+
+      for (final addToRecent in [false, true]) {
+        group('addToRecent: $addToRecent', () {
+          test('folder dialog', () {
+            final options = folderDialogOptions(0, addToRecent: addToRecent);
+            expectCommonFlags(options, addToRecent: addToRecent);
+            expect(options & FOS_PICKFOLDERS, FOS_PICKFOLDERS);
+          });
+
+          test('open dialog', () {
+            for (final allowMultiple in [false, true]) {
+              final options = openDialogOptions(
+                0,
+                allowMultiple: allowMultiple,
+                addToRecent: addToRecent,
+              );
+              expectCommonFlags(options, addToRecent: addToRecent);
+              expect(options & FOS_FILEMUSTEXIST, FOS_FILEMUSTEXIST);
+              expect(options & FOS_ALLOWMULTISELECT != 0, allowMultiple);
+            }
+          });
+
+          test('save dialog', () {
+            for (final confirmOverwrite in [false, true]) {
+              final options = saveDialogOptions(
+                0,
+                confirmOverwrite: confirmOverwrite,
+                addToRecent: addToRecent,
+              );
+              expectCommonFlags(options, addToRecent: addToRecent);
+              expect(options & FOS_OVERWRITEPROMPT != 0, confirmOverwrite);
+            }
+          });
+
+          test('the dialog defaults are kept', () {
+            expect(
+              folderDialogOptions(
+                    FOS_STRICTFILETYPES,
+                    addToRecent: addToRecent,
+                  ) &
+                  FOS_STRICTFILETYPES,
+              FOS_STRICTFILETYPES,
+            );
+            expect(
+              openDialogOptions(
+                    FOS_STRICTFILETYPES,
+                    allowMultiple: false,
+                    addToRecent: addToRecent,
+                  ) &
+                  FOS_STRICTFILETYPES,
+              FOS_STRICTFILETYPES,
+            );
+            expect(
+              saveDialogOptions(
+                    FOS_STRICTFILETYPES,
+                    confirmOverwrite: false,
+                    addToRecent: addToRecent,
+                  ) &
+                  FOS_STRICTFILETYPES,
+              FOS_STRICTFILETYPES,
+            );
+          });
+        });
+      }
+
+      test('WindowsOptions.addToRecent defaults to false', () {
+        expect(const WindowsOptions().addToRecent, isFalse);
+        expect(const FilePickerWindowsOptions().addToRecent, isFalse);
+      });
+
+      test('FilePickerWindowsOptions keeps addToRecent', () {
+        const options = FilePickerWindowsOptions(addToRecent: true);
+        expect(options.addToRecent, isTrue);
+      });
+    });
+
     test('registers instance', () {
       FilePickerWindows.registerWith();
       expect(FilePickerPlatform.instance, isA<FilePickerWindows>());
