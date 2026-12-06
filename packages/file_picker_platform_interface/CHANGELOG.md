@@ -1,8 +1,9 @@
-
 ## 4.4.0
 
 - Added `WindowsOptions.addToRecent`, `false` by default. It sets whether the picked files and folders are added to the Windows recent documents list.
 - `saveFile()` takes `allowedExtensions` again. Implementations must add it to their overrides, and may ignore it. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+- Added `FilePickerPlatform.saveFileFromStream()`, which saves a `Stream<Uint8List>` chunk by chunk. 
+- Added `supportsSaveFileFromStream` to indicate whether `FilePickerPlatform.saveFileFromStream()` is supported.
 
 ## 4.3.0
 
