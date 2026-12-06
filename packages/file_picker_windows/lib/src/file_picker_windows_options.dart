@@ -5,6 +5,7 @@ final class FilePickerWindowsOptions extends WindowsOptions {
   const FilePickerWindowsOptions({
     this.parentWindowHandle,
     super.acceptLabel,
+    super.addToRecent,
     super.lockParentWindow,
   });
 

@@ -1,3 +1,7 @@
+## 2.1.0
+
+- Picked files and folders are no longer added to the Windows recent documents list, so they stop showing in the app's taskbar Jump List. Set `WindowsOptions.addToRecent` to `true` to keep the previous behavior.
+
 ## 2.0.2
 
 - Fixed `pickFiles()`, `pickFile()` and `saveFile()` never completing when the dialog failed, such as with an `initialDirectory` that does not exist. They now throw the error. [#2314](https://github.com/vicajilau/flutter_file_picker/pull/2314)

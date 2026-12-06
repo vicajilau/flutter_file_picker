@@ -14,56 +14,87 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('FilePickerWindows', () {
-    group('dialogs keep picked files out of the Windows recent list', () {
+    group('dialogs and the Windows recent list', () {
       // Otherwise every imported or exported file shows up in the app's
       // taskbar Jump List, under the process AppUserModelID.
-      void expectCommonFlags(int options) {
-        expect(options & FOS_DONTADDTORECENT, FOS_DONTADDTORECENT);
+      void expectCommonFlags(int options, {required bool addToRecent}) {
+        expect(options & FOS_DONTADDTORECENT != 0, !addToRecent);
         expect(options & FOS_FORCEFILESYSTEM, FOS_FORCEFILESYSTEM);
         expect(options & FOS_NOCHANGEDIR, FOS_NOCHANGEDIR);
       }
 
-      test('folder dialog', () {
-        final options = folderDialogOptions(0);
-        expectCommonFlags(options);
-        expect(options & FOS_PICKFOLDERS, FOS_PICKFOLDERS);
-      });
+      for (final addToRecent in [false, true]) {
+        group('addToRecent: $addToRecent', () {
+          test('folder dialog', () {
+            final options = folderDialogOptions(0, addToRecent: addToRecent);
+            expectCommonFlags(options, addToRecent: addToRecent);
+            expect(options & FOS_PICKFOLDERS, FOS_PICKFOLDERS);
+          });
 
-      test('open dialog', () {
-        for (final allowMultiple in [false, true]) {
-          final options = openDialogOptions(0, allowMultiple: allowMultiple);
-          expectCommonFlags(options);
-          expect(options & FOS_FILEMUSTEXIST, FOS_FILEMUSTEXIST);
-          expect(options & FOS_ALLOWMULTISELECT != 0, allowMultiple);
-        }
-      });
+          test('open dialog', () {
+            for (final allowMultiple in [false, true]) {
+              final options = openDialogOptions(
+                0,
+                allowMultiple: allowMultiple,
+                addToRecent: addToRecent,
+              );
+              expectCommonFlags(options, addToRecent: addToRecent);
+              expect(options & FOS_FILEMUSTEXIST, FOS_FILEMUSTEXIST);
+              expect(options & FOS_ALLOWMULTISELECT != 0, allowMultiple);
+            }
+          });
 
-      test('save dialog', () {
-        for (final confirmOverwrite in [false, true]) {
-          final options = saveDialogOptions(
-            0,
-            confirmOverwrite: confirmOverwrite,
-          );
-          expectCommonFlags(options);
-          expect(options & FOS_OVERWRITEPROMPT != 0, confirmOverwrite);
-        }
-      });
+          test('save dialog', () {
+            for (final confirmOverwrite in [false, true]) {
+              final options = saveDialogOptions(
+                0,
+                confirmOverwrite: confirmOverwrite,
+                addToRecent: addToRecent,
+              );
+              expectCommonFlags(options, addToRecent: addToRecent);
+              expect(options & FOS_OVERWRITEPROMPT != 0, confirmOverwrite);
+            }
+          });
 
-      test('the dialog defaults are kept', () {
-        expect(
-          folderDialogOptions(FOS_STRICTFILETYPES) & FOS_STRICTFILETYPES,
-          FOS_STRICTFILETYPES,
-        );
-        expect(
-          openDialogOptions(FOS_STRICTFILETYPES, allowMultiple: false) &
+          test('the dialog defaults are kept', () {
+            expect(
+              folderDialogOptions(
+                    FOS_STRICTFILETYPES,
+                    addToRecent: addToRecent,
+                  ) &
+                  FOS_STRICTFILETYPES,
               FOS_STRICTFILETYPES,
-          FOS_STRICTFILETYPES,
-        );
-        expect(
-          saveDialogOptions(FOS_STRICTFILETYPES, confirmOverwrite: false) &
+            );
+            expect(
+              openDialogOptions(
+                    FOS_STRICTFILETYPES,
+                    allowMultiple: false,
+                    addToRecent: addToRecent,
+                  ) &
+                  FOS_STRICTFILETYPES,
               FOS_STRICTFILETYPES,
-          FOS_STRICTFILETYPES,
-        );
+            );
+            expect(
+              saveDialogOptions(
+                    FOS_STRICTFILETYPES,
+                    confirmOverwrite: false,
+                    addToRecent: addToRecent,
+                  ) &
+                  FOS_STRICTFILETYPES,
+              FOS_STRICTFILETYPES,
+            );
+          });
+        });
+      }
+
+      test('WindowsOptions.addToRecent defaults to false', () {
+        expect(const WindowsOptions().addToRecent, isFalse);
+        expect(const FilePickerWindowsOptions().addToRecent, isFalse);
+      });
+
+      test('FilePickerWindowsOptions keeps addToRecent', () {
+        const options = FilePickerWindowsOptions(addToRecent: true);
+        expect(options.addToRecent, isTrue);
       });
     });
 
