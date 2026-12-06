@@ -233,10 +233,8 @@ abstract final class FilePicker {
   /// 2 GiB or more and closes the tab, which was tried on Safari 27.2.
   ///
   /// To save a large file, use [saveFileFromStream] if
-  /// [supportsSaveFileFromStream] indicatesthat the current platform supports it.
-  /// [supportsSaveFileFromStream] is `true`, which writes it chunk by chunk.
-  /// Reading a large file in chunks with [PlatformFile.readAsByteStream] is not
-  /// affected.
+  /// [supportsSaveFileFromStream] indicates that the current platform supports
+  /// it.
   static Future<Uri?> saveFile({
     required String fileName,
     required Uint8List bytes,
@@ -290,7 +288,6 @@ abstract final class FilePicker {
 
   /// Opens a save file dialog to let the user select a location and a file name,
   /// and saves the chunks of [data] to it, using streamed writes.
-  /// memory.
   ///
   /// Unlike [saveFile], a file of any size can be saved, since only the chunk
   /// being written is in memory. The chunks are written one at a time, and the
