@@ -386,10 +386,18 @@ class _FilePickerDemoState extends State<FilePickerDemo> {
         dialogTitle: _dialogTitleController.text,
         fileName: targetFileName,
         initialDirectory: _initialDirectoryController.text,
-        allowedExtensions: _allowedExtensionsFromInput(),
-        windowsOptions: WindowsOptions(lockParentWindow: _lockParentWindow),
-        linuxOptions: LinuxOptions(lockParentWindow: _lockParentWindow),
-        darwinOptions: DarwinOptions(acceptLabel: _acceptLabelFromInput()),
+        windowsOptions: WindowsOptions(
+          lockParentWindow: _lockParentWindow,
+          saveExtensions: _allowedExtensionsFromInput(),
+        ),
+        linuxOptions: LinuxOptions(
+          lockParentWindow: _lockParentWindow,
+          saveExtensions: _allowedExtensionsFromInput(),
+        ),
+        darwinOptions: DarwinOptions(
+          acceptLabel: _acceptLabelFromInput(),
+          saveExtensions: _allowedExtensionsFromInput(),
+        ),
         webOptions: filePickerWebOptions(useDialog: _saveWithDialog),
         bytes: bytes,
       );
