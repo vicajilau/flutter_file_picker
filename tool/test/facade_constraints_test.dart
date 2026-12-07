@@ -20,6 +20,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// implementation built against the interface the facade requires.
 const String interfacePackage = 'file_picker_platform_interface';
 
+/// Backports that are published with a wider interface range than the facade
+/// requires, and compile against the interface the facade does require. The
+/// facade may keep allowing them, otherwise apps on an older Flutter could not
+/// resolve it.
+const Map<String, String> backports = {'file_picker_darwin': '2.4.3'};
+
 void main() {
   group('constraint arithmetic', () {
     test('lowerBound reads the usual constraint shapes', () {
@@ -159,6 +165,7 @@ dev_dependencies:
       if (required == null) continue; // not released against it yet
 
       final declared = lowerBound(dependencies[name]!);
+      if (declared != null && declared == backports[name]) continue;
       if (declared == null || compareVersions(declared, required) < 0) {
         problems.add(
           '$name: facade allows >=$declared, but the first version built '
