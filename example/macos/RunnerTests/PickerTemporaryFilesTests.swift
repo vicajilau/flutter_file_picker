@@ -46,6 +46,28 @@ struct PickerTemporaryFilesTests {
         try PickerTemporaryFiles.clear(in: temporary)
     }
 
+    @Test("Clearing during a save keeps the file being exported")
+    func keepsTheOpenExport() throws {
+        let manager = FileManager.default
+        let temporary = manager.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: temporary, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: temporary) }
+        let open = PickerTemporaryFiles.uniqueExportURL(fileName: "report.pdf", in: temporary)
+        let other = PickerTemporaryFiles.uniqueExportURL(fileName: "report.pdf", in: temporary)
+        for file in [open, other] {
+            try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data([2]).write(to: file)
+        }
+        let picked = PickerTemporaryFiles.root(in: temporary).appendingPathComponent("picked.txt")
+        try Data([3]).write(to: picked)
+
+        try PickerTemporaryFiles.clear(keeping: open, in: temporary)
+        #expect(manager.fileExists(atPath: open.path))
+        #expect(!manager.fileExists(atPath: other.deletingLastPathComponent().path))
+        #expect(!manager.fileExists(atPath: picked.path))
+    }
+
     @Test("Removing an export deletes its directory and nothing else")
     func removesOnlyTheExport() throws {
         let manager = FileManager.default

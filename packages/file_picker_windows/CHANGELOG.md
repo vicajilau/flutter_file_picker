@@ -6,6 +6,12 @@
 - **BREAKING CHANGE**: Requires `file_picker_platform_interface` 5.0.0, which no longer has `skipEntitlementsChecks()`. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
 - **BREAKING CHANGE**: Removed `pickFileAndDirectoryPaths()`, which only picked files here, as `pickFiles()` does. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 
+
+## 2.1.0
+
+- Picked files and folders are no longer added to the Windows recent documents list, so they stop showing in the app's taskbar Jump List. Set `WindowsOptions.addToRecent` to `true` to keep the previous behavior.
+- `saveFile()` limits the save dialog to `allowedExtensions` again, and forces one of them, which 11.x did not. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
 ## 2.0.2
 
 - Fixed `pickFiles()`, `pickFile()` and `saveFile()` never completing when the dialog failed, such as with an `initialDirectory` that does not exist. They now throw the error. [#2314](https://github.com/vicajilau/flutter_file_picker/pull/2314)

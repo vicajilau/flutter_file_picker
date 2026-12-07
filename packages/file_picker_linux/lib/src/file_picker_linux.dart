@@ -150,6 +150,7 @@ class FilePickerLinux extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -165,6 +166,12 @@ class FilePickerLinux extends FilePickerPlatform {
         options,
         fileName: fileName,
         initialDirectory: initialDirectory,
+        filter: Filter(
+          allowedExtensions?.isNotEmpty ?? false
+              ? FileType.custom
+              : FileType.any,
+          allowedExtensions,
+        ),
       ),
     );
 
@@ -256,10 +263,13 @@ class FilePickerLinux extends FilePickerPlatform {
     FilePickerLinuxOptions options, {
     required String fileName,
     String? initialDirectory,
+    Filter? filter,
   }) {
     return {
       ..._requestOptions(options, initialDirectory),
       'current_name': DBusString(fileName),
+      if (filter != null && filter.info.isNotEmpty)
+        'filters': filter.toDBusArray(),
     };
   }
 

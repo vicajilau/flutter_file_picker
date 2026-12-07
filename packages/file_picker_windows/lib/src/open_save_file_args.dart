@@ -15,6 +15,7 @@ class OpenSaveFileArgs {
     this.confirmOverwrite = false,
     this.parentWindowHandle,
     this.acceptLabel,
+    this.addToRecent = false,
   });
 
   /// Default file name suggested in the save dialog.
@@ -46,4 +47,7 @@ class OpenSaveFileArgs {
 
   /// The label for the dialog's confirm ("OK") button.
   final String? acceptLabel;
+
+  /// Whether the picked items are added to the Windows recent documents list.
+  final bool addToRecent;
 }
