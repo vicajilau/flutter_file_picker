@@ -6,24 +6,26 @@ import 'package:ffi/ffi.dart';
 ///
 /// Reference:
 /// https://docs.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shbrowseforfolderw
-typedef SHBrowseForFolderW = Pointer Function(
-  /// A pointer to a [BROWSEINFOA] structure that contains information used to display the dialog box.
-  Pointer lpbi,
-);
+typedef SHBrowseForFolderW =
+    Pointer Function(
+      /// A pointer to a [BROWSEINFOA] structure that contains information used to display the dialog box.
+      Pointer lpbi,
+    );
 
 /// Function from Win32 API to convert an item identifier list to a file system path.
 ///
 /// Reference:
 /// https://docs.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shgetpathfromidlistw
-typedef SHGetPathFromIDListW = Int8 Function(
-  /// A pointer to an item identifier list that specifies a file or directory location relative
-  /// to the root of the namespace (the desktop).
-  Pointer pidl,
+typedef SHGetPathFromIDListW =
+    Int8 Function(
+      /// A pointer to an item identifier list that specifies a file or directory location relative
+      /// to the root of the namespace (the desktop).
+      Pointer pidl,
 
-  /// A pointer to a buffer to receive the file system path. This buffer must be at least
-  /// [maximumPathLength] characters in size.
-  Pointer pszPath,
-);
+      /// A pointer to a buffer to receive the file system path. This buffer must be at least
+      /// [maximumPathLength] characters in size.
+      Pointer pszPath,
+    );
 
 /// Contains parameters for the [SHBrowseForFolderW] function and receives information about the folder
 /// selected by the user.
