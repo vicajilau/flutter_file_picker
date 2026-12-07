@@ -341,7 +341,11 @@ void main() {
         () => messenger.setMockMethodCallHandler(picker.methodChannel, null),
       );
 
-      void mock({int? id = 7, String? savedPath = 'content://com.android.externalstorage.documents/document/primary%3Aa.bin'}) {
+      void mock({
+        int? id = 7,
+        String? savedPath =
+            'content://com.android.externalstorage.documents/document/primary%3Aa.bin',
+      }) {
         messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
           calls.add(call);
           return switch (call.method) {
@@ -374,7 +378,12 @@ void main() {
           ]),
         );
 
-        expect(uri, Uri.parse('content://com.android.externalstorage.documents/document/primary%3Aa.bin'));
+        expect(
+          uri,
+          Uri.parse(
+            'content://com.android.externalstorage.documents/document/primary%3Aa.bin',
+          ),
+        );
         expect(sent(), [
           {
             'method': 'openSaveStream',

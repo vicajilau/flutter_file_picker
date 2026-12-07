@@ -89,12 +89,7 @@ The iOS and macOS native implementations live under the shared Darwin source tre
    * Platform specific APIs now only live in their platform package. Add `file_picker_darwin` as a direct dependency and call it on `FilePickerDarwin`:
    * **v13**: `await FilePicker.skipEntitlementsChecks();`
    * **v14**: `if (FilePickerPlatform.instance case final FilePickerDarwin darwin) await darwin.skipEntitlementsChecks();`
-5. **`type` and `allowedExtensions` Removed from `saveFile()`**:
-   * They never had any effect on `saveFile()`, so just drop them.
-   * **v13**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes, type: FileType.custom, allowedExtensions: ['pdf']);`
-   * **v14**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes);`
-
-6. **Android Custom Filters Reject Extensions Without a MIME Type**:
+5. **Android Custom Filters Reject Extensions Without a MIME Type**:
    * With `FileType.custom`, any extension that Android cannot map to a MIME type now throws a `FilePickerException` with the `unsupportedExtension` error code before the picker opens. Its message identifies the first such extension. This applies to a mixed list such as `['abc', 'zip']` and to a list where none are known, such as `['abc']` or `['abc', 'qzx']`. Which extensions Android knows depends on the device and its version: `xyz`, `pfx` and `p12`, for example, are known on Android 17. Previously unknown extensions were omitted, or an all-unknown list opened an unrestricted picker.
    * If you know the MIME type of those files, pass it in `FilePickerAndroidOptions.mimeTypes`, from `package:android_file_picker`. Android then filters by those MIME types instead of looking up the extensions, which are still used on the other platforms:
 
@@ -122,16 +117,16 @@ The iOS and macOS native implementations live under the shared Darwin source tre
 
    * This checks Android's extension-to-MIME mapping, not the installed picker apps. Installing a picker does not necessarily add a mapping. Known extensions still use the system MIME filter. Unrestricted `FileType.any` picks are unchanged.
 
-7. **Unused Classes Removed**:
+6. **Unused Classes Removed**:
    * `MethodChannelFilePicker`, `FilePickerSaveUtils` and `IllegalCharacterInFileNameException` are removed. Nothing in the plugin used them.
    * If you caught `IllegalCharacterInFileNameException`, remove that `catch`: no platform threw it. Windows reports a file name with reserved characters with an `ArgumentError`.
    * If you used `FilePickerSaveUtils.saveBytesToFile()`, write the file with `File(path).writeAsBytes(bytes)` from `dart:io`.
-8. **`compressionQuality` Now Works on iOS**:
+7. **`compressionQuality` Now Works on iOS**:
    * It was ignored on iOS. From v14, a value from 1 to 100 recompresses the picked JPEG and HEIC images there, keeping their format, name and metadata, as it already recompressed images on Android.
    * If you pass it and want the original images on iOS, pass `compressionQuality: 0`, the default, on that platform.
    * Videos are never compressed, and macOS, Linux, Windows and web ignore it.
 
-9. **`FilePicker.pickFileAndDirectoryPaths()` Removed**:
+8. **`FilePicker.pickFileAndDirectoryPaths()` Removed**:
    * Only iOS and macOS can pick files and directories in the same dialog, so it now only lives in their platform package. Add `file_picker_darwin` as a direct dependency and call it on `FilePickerDarwin`. Its `type` parameter never had any effect and is removed.
 
      ```dart
@@ -146,7 +141,7 @@ The iOS and macOS native implementations live under the shared Darwin source tre
 
    * On Android, Linux and Windows it only picked files. Use `pickFiles()` there, and read `path` from each result.
 
-10. **Failures Throw a `FilePickerException` With the Same Codes on Every Platform**:
+9. **Failures Throw a `FilePickerException` With the Same Codes on Every Platform**:
     * A pick, a save or a directory choice that fails now throws a `FilePickerException`, on every platform that can fail at runtime: Android, iOS, macOS, Linux and Windows. Windows used to throw a `WindowsException`.
     * Switch over its `errorCode`, a `FilePickerErrorCode`. The same situation has the same code everywhere, where iOS said `multiple_request` and Android said `already_active`. New values can be added in a minor release, so keep a default case.
     * `FilePickerException` extends `PlatformException` for this release, so an `on PlatformException` handler still catches it. It will stop doing so in the next breaking release, so move to `on FilePickerException`.
