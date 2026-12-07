@@ -288,18 +288,20 @@ class FilePickerDarwin extends FilePickerPlatform {
         );
       }
 
-      final String? savedPath = await methodChannel
-          .invokeMethod<String>("save", {
-            'viewId': ?viewId,
-            "fileName": fileName,
-            "fileType": mimeType,
-            "initialDirectory": initialDirectory,
-            "acceptLabel": darwinOptions.acceptLabel,
-            // Only the macOS panel can limit the file types.
-            if (isMacOS && allowedExtensions != null)
-              "allowedExtensions": allowedExtensions,
-            if (!isMacOS) "bytes": bytes,
-          });
+      final String? savedPath = await methodChannel.invokeMethod<String>(
+        "save",
+        {
+          'viewId': ?viewId,
+          "fileName": fileName,
+          "fileType": mimeType,
+          "initialDirectory": initialDirectory,
+          "acceptLabel": darwinOptions.acceptLabel,
+          // Only the macOS panel can limit the file types.
+          if (isMacOS && allowedExtensions != null)
+            "allowedExtensions": allowedExtensions,
+          if (!isMacOS) "bytes": bytes,
+        },
+      );
 
       if (savedPath != null && isMacOS) {
         await File(savedPath).writeAsBytes(bytes);
