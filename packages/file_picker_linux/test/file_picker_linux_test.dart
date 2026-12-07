@@ -54,6 +54,18 @@ void main() {
       final filter = Filter(FileType.custom, ['png', 'jpg']);
       expect(filter.info.containsKey('Custom'), isTrue);
     });
+
+    test('media filter offers every image and video pattern', () {
+      Set<String> patterns(FileType type) => {
+        for (final (_, pattern) in Filter(type, null).info.values.single)
+          pattern,
+      };
+
+      expect(patterns(FileType.media), {
+        ...patterns(FileType.image),
+        ...patterns(FileType.video),
+      });
+    });
   });
 
   group('FilePickerLinux.resolveOptions', () {
@@ -207,6 +219,17 @@ void main() {
       expect(options['current_name'], DBusString('report.pdf'));
       expect(options['modal'], DBusBoolean(false));
       expect(options.containsKey('current_folder'), isFalse);
+      expect(options.containsKey('filters'), isFalse);
+    });
+
+    test('offers the allowed extensions as a filter', () {
+      final options = FilePickerLinux.saveFileOptions(
+        const FilePickerLinuxOptions(),
+        fileName: 'photo.jpg',
+        filter: Filter(FileType.custom, ['jpg', 'png']),
+      );
+
+      expect(options['filters'], isNotNull);
     });
   });
 

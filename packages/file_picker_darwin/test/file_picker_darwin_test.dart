@@ -548,6 +548,56 @@ void main() {
         );
       },
     );
+
+    group('saveFile allowedExtensions', () {
+      late FilePickerDarwin picker;
+      late List<Object?> received;
+
+      setUp(() {
+        picker = FilePickerDarwin();
+        received = [];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(picker.methodChannel, (call) async {
+              received.add((call.arguments as Map)['allowedExtensions']);
+              return null;
+            });
+      });
+
+      tearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(picker.methodChannel, null);
+      });
+
+      Future<void> saveFile({List<String>? allowedExtensions}) {
+        return picker.saveFile(
+          fileName: 'photo.jpg',
+          bytes: Uint8List.fromList([1]),
+          mimeType: 'image/jpeg',
+          allowedExtensions: allowedExtensions,
+        );
+      }
+
+      test('are sent on macOS', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
+        await saveFile(allowedExtensions: ['jpg', 'png']);
+        await saveFile();
+
+        expect(received, [
+          ['jpg', 'png'],
+          null,
+        ]);
+      });
+
+      test('are not sent on iOS', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+
+        await saveFile(allowedExtensions: ['jpg', 'png']);
+
+        expect(received, [null]);
+      });
+    });
   });
 
   group('status updates', () {

@@ -24,6 +24,30 @@ void main() {
       expect(map['grant'], equals('lifetime'));
       expect(map['access'], equals('readWrite'));
       expect(map['autoPersist'], isTrue);
+      expect(map['copyToCache'], isTrue);
+    });
+
+    test('AndroidSAFOptions can opt out of the cache copy', () {
+      const safOptions = AndroidSAFOptions(copyToCache: false);
+      expect(safOptions.toMap()['copyToCache'], isFalse);
+    });
+
+    test('a document that was not copied keeps its content URI', () {
+      const contentUri =
+          'content://com.android.providers.media.documents/document/video%3A42';
+      final file = AndroidPlatformFile.fromMap({
+        'path': contentUri,
+        'name': 'game.mp4',
+        'size': 3 * 1024 * 1024 * 1024,
+        'identifier': contentUri,
+        'safHandle': {'uri': contentUri, 'access': 'readOnly'},
+      });
+
+      expect(file.uri, Uri.parse(contentUri));
+      expect(file.path, isNull);
+      expect(file.name, 'game.mp4');
+      expect(file.lengthSync(), 3 * 1024 * 1024 * 1024);
+      expect(file.safHandle?.uri, Uri.parse(contentUri));
     });
 
     test('AndroidSAFHandle parses map correctly', () {
@@ -57,6 +81,19 @@ void main() {
       expect(withoutSize.lengthSync(), isNull);
     });
 
+    test('a document that was not copied can have no known size', () async {
+      const contentUri =
+          'content://com.android.providers.media.documents/document/video%3A42';
+      final file = AndroidPlatformFile.fromMap({
+        'path': contentUri,
+        'name': 'game.mp4',
+        'identifier': contentUri,
+      });
+
+      expect(file.lengthSync(), isNull);
+      expect(await file.length(), isNull);
+    });
+
     test('a reported empty file needs no size lookup', () async {
       final file = AndroidPlatformFile.fromMap({
         'path': '/tmp/empty.txt',
@@ -67,7 +104,7 @@ void main() {
     });
 
     test(
-      'pickFileAndDirectoryPaths returns decoded paths that match the cached files',
+      'pickFiles returns decoded paths that match the cached files',
       () async {
         final picker = FilePickerAndroid();
         const cachedPath =
@@ -85,7 +122,7 @@ void main() {
               .setMockMethodCallHandler(picker.methodChannel, null),
         );
 
-        expect(await picker.pickFileAndDirectoryPaths(), [cachedPath]);
+        expect((await picker.pickFiles()).single.path, cachedPath);
       },
     );
 
@@ -101,6 +138,7 @@ void main() {
         'grant': 'lifetime',
         'access': 'readWrite',
         'autoPersist': false,
+        'copyToCache': true,
       };
 
       late FilePickerAndroid picker;
@@ -179,6 +217,282 @@ void main() {
           ),
         ),
       );
+    });
+
+    group('pickDirectory', () {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const treeUri =
+          'content://com.android.externalstorage.documents/tree/primary%3ADocuments';
+      late FilePickerAndroid picker;
+      late List<MethodCall> calls;
+
+      setUp(() {
+        picker = FilePickerAndroid();
+        calls = [];
+      });
+
+      tearDown(
+        () => messenger.setMockMethodCallHandler(picker.methodChannel, null),
+      );
+
+      test('returns the content URI of the tree', () async {
+        messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
+          calls.add(call);
+          return treeUri;
+        });
+
+        final uri = await picker.pickDirectory();
+
+        expect(uri?.scheme, 'content');
+        expect(uri.toString(), treeUri);
+        expect(calls.single.method, 'dir');
+      });
+
+      // The native side only answers with the tree URI when it gets SAF
+      // options, so they are sent even when the app passes none.
+      test('sends the default SAF options when the app passes none', () async {
+        messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
+          calls.add(call);
+          return treeUri;
+        });
+
+        await picker.pickDirectory(androidOptions: const AndroidOptions());
+
+        expect(
+          (calls.single.arguments as Map)['androidSafOptions'],
+          const AndroidSAFOptions().toMap(),
+        );
+      });
+
+      test('sends the SAF options of the app', () async {
+        messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
+          calls.add(call);
+          return treeUri;
+        });
+        const safOptions = AndroidSAFOptions(
+          grant: AndroidSAFGrant.lifetime,
+          accessMode: AndroidSAFAccessMode.readWrite,
+        );
+
+        await picker.pickDirectory(
+          androidOptions: const FilePickerAndroidOptions(
+            safOptions: safOptions,
+          ),
+        );
+
+        expect(
+          (calls.single.arguments as Map)['androidSafOptions'],
+          safOptions.toMap(),
+        );
+      });
+
+      test('returns null when the user cancels', () async {
+        messenger.setMockMethodCallHandler(
+          picker.methodChannel,
+          (call) async => null,
+        );
+
+        expect(await picker.pickDirectory(), isNull);
+      });
+
+      // Unlike getDirectoryPath, a failure is not swallowed.
+      test('throws when the pick fails', () async {
+        messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
+          throw PlatformException(code: 'already_active');
+        });
+
+        await expectLater(
+          picker.pickDirectory(),
+          throwsA(
+            isA<PlatformException>().having(
+              (e) => e.code,
+              'code',
+              'already_active',
+            ),
+          ),
+        );
+      });
+    });
+
+    group('saveFileFromStream', () {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      late FilePickerAndroid picker;
+      late List<MethodCall> calls;
+
+      // The calls as maps of the method and its arguments, so a test can
+      // compare all of their values at once.
+      List<Map<String, Object?>> sent() => [
+        for (final call in calls)
+          {
+            'method': call.method,
+            ...?(call.arguments as Map<Object?, Object?>?)
+                ?.cast<String, Object?>(),
+          },
+      ];
+
+      setUp(() {
+        picker = FilePickerAndroid();
+        calls = [];
+      });
+
+      tearDown(
+        () => messenger.setMockMethodCallHandler(picker.methodChannel, null),
+      );
+
+      void mock({int? id = 7, String? savedPath = 'content://com.android.externalstorage.documents/document/primary%3Aa.bin'}) {
+        messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'openSaveStream' => id,
+            'closeSaveStream' => savedPath,
+            _ => null,
+          };
+        });
+      }
+
+      Stream<Uint8List> chunks(List<List<int>> chunks) async* {
+        for (final chunk in chunks) {
+          yield Uint8List.fromList(chunk);
+        }
+      }
+
+      test('is supported', () {
+        expect(picker.supportsSaveFileFromStream, isTrue);
+      });
+
+      test('opens, writes every chunk in order and closes', () async {
+        mock();
+
+        final uri = await picker.saveFileFromStream(
+          fileName: 'a.bin',
+          mimeType: 'application/octet-stream',
+          data: chunks([
+            [1, 2],
+            [3],
+          ]),
+        );
+
+        expect(uri, Uri.parse('content://com.android.externalstorage.documents/document/primary%3Aa.bin'));
+        expect(sent(), [
+          {
+            'method': 'openSaveStream',
+            'fileName': 'a.bin',
+            'fileType': 'application/octet-stream',
+            'initialDirectory': null,
+          },
+          {
+            'method': 'writeSaveStream',
+            'id': 7,
+            'bytes': Uint8List.fromList([1, 2]),
+          },
+          {
+            'method': 'writeSaveStream',
+            'id': 7,
+            'bytes': Uint8List.fromList([3]),
+          },
+          {'method': 'closeSaveStream', 'id': 7},
+        ]);
+      });
+
+      test('cuts a chunk bigger than the max chunk size in pieces', () async {
+        mock();
+        const chunkSize = FilePickerAndroid.saveChunkSize;
+
+        await picker.saveFileFromStream(
+          fileName: 'a.bin',
+          mimeType: 'application/octet-stream',
+          data: Stream.value(Uint8List(chunkSize * 2 + 5)),
+        );
+
+        final sizes = [
+          for (final call in calls.where((c) => c.method == 'writeSaveStream'))
+            (call.arguments['bytes'] as Uint8List).length,
+        ];
+        expect(sizes, [chunkSize, chunkSize, 5]);
+      });
+
+      test('returns null and reads no data when the user cancels', () async {
+        mock(id: null);
+        final data = StreamController<Uint8List>();
+
+        final uri = await picker.saveFileFromStream(
+          fileName: 'a.bin',
+          mimeType: 'application/octet-stream',
+          data: data.stream,
+        );
+
+        expect(uri, isNull);
+        expect(data.hasListener, isFalse);
+        expect(sent().map((call) => call['method']), ['openSaveStream']);
+      });
+
+      test('aborts the save and rethrows when the stream fails', () async {
+        mock();
+        Stream<Uint8List> failing() async* {
+          yield Uint8List(1);
+          throw StateError('boom');
+        }
+
+        await expectLater(
+          picker.saveFileFromStream(
+            fileName: 'a.bin',
+            mimeType: 'application/octet-stream',
+            data: failing(),
+          ),
+          throwsStateError,
+        );
+
+        expect(sent().skip(1), [
+          {
+            'method': 'writeSaveStream',
+            'id': 7,
+            'bytes': Uint8List.fromList([0]),
+          },
+          {'method': 'abortSaveStream', 'id': 7},
+        ]);
+      });
+
+      test('aborts the save when a chunk cannot be written', () async {
+        messenger.setMockMethodCallHandler(picker.methodChannel, (call) async {
+          calls.add(call);
+          if (call.method == 'openSaveStream') return 7;
+          if (call.method == 'writeSaveStream') {
+            throw PlatformException(code: 'Error while saving file');
+          }
+          return null;
+        });
+
+        await expectLater(
+          picker.saveFileFromStream(
+            fileName: 'a.bin',
+            mimeType: 'application/octet-stream',
+            data: chunks([
+              [1],
+            ]),
+          ),
+          throwsA(isA<PlatformException>()),
+        );
+
+        expect(sent().last, {'method': 'abortSaveStream', 'id': 7});
+      });
+
+      test('reports picking and then done', () async {
+        mock();
+        final statuses = <FilePickerStatus>[];
+
+        await picker.saveFileFromStream(
+          fileName: 'a.bin',
+          mimeType: 'application/octet-stream',
+          data: chunks([
+            [1],
+          ]),
+          onFileSaving: statuses.add,
+        );
+
+        expect(statuses, [FilePickerStatus.picking, FilePickerStatus.done]);
+      });
     });
 
     group('status updates', () {

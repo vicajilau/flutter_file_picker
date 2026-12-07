@@ -149,20 +149,34 @@ class FilePickerAndroid extends FilePickerPlatform {
     }
   }
 
+  /// Returns the `content://` tree URI of the picked directory, which is
+  /// what the Storage Access Framework grants access through.
+  ///
+  /// Without [FilePickerAndroidOptions], the grant is transient and read
+  /// only, the defaults of [AndroidSAFOptions].
+  ///
+  /// Unlike [getDirectoryPath], a failure is thrown as a
+  /// [PlatformException], and `null` only means the user canceled.
   @override
-  Future<List<String>> pickFileAndDirectoryPaths({
+  Future<Uri?> pickDirectory({
     String? dialogTitle,
     String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
+    AndroidOptions androidOptions = const FilePickerAndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
   }) async {
-    final files = await pickFiles(
-      dialogTitle: dialogTitle,
-      initialDirectory: initialDirectory,
-      type: type,
-      allowedExtensions: allowedExtensions,
-    );
-    return files.map((e) => e.path).nonNulls.toList();
+    final safOptions = switch (androidOptions) {
+      FilePickerAndroidOptions opts => opts.safOptions,
+      _ => const AndroidSAFOptions(),
+    };
+
+    final uri = await methodChannel.invokeMethod<String>('dir', {
+      'androidSafOptions': safOptions.toMap(),
+    });
+
+    return uri == null ? null : Uri.parse(uri);
   }
 
   @override
@@ -236,6 +250,7 @@ class FilePickerAndroid extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -272,6 +287,73 @@ class FilePickerAndroid extends FilePickerPlatform {
     } finally {
       // Also when saving fails, so the app does not stay in the picking state.
       await eventSubscription?.cancel();
+      onFileSaving?.call(FilePickerStatus.done);
+    }
+  }
+
+  /// The maximum chunk size for [saveFileFromStream].
+  ///
+  /// This is 4 MiB. A chunk is held twice while it crosses the channel, once in
+  /// Dart and once on Android, so it stays small, and a bigger one means fewer
+  /// calls for a large file.
+  ///
+  /// A bigger chunk of the stream is cut in pieces, so none of them needs more
+  /// than this much memory on either side.
+  @visibleForTesting
+  static const int saveChunkSize = 4 * 1024 * 1024;
+
+  @override
+  bool get supportsSaveFileFromStream => true;
+
+  @override
+  Future<Uri?> saveFileFromStream({
+    required String fileName,
+    required Stream<Uint8List> data,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    void Function(FilePickerStatus status)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    onFileSaving?.call(FilePickerStatus.picking);
+    try {
+      final int? id = await methodChannel.invokeMethod<int>('openSaveStream', {
+        'fileName': fileName,
+        'fileType': mimeType,
+        'initialDirectory': initialDirectory,
+      });
+
+      // The user canceled the dialog.
+      if (id == null) return null;
+
+      try {
+        await for (final Uint8List chunk in data) {
+          for (var start = 0; start < chunk.length; start += saveChunkSize) {
+            final int end = start + saveChunkSize < chunk.length
+                ? start + saveChunkSize
+                : chunk.length;
+            await methodChannel.invokeMethod<void>('writeSaveStream', {
+              'id': id,
+              'bytes': Uint8List.sublistView(chunk, start, end),
+            });
+          }
+        }
+        final String? savedPath = await methodChannel.invokeMethod<String>(
+          'closeSaveStream',
+          {'id': id},
+        );
+        if (savedPath == null) return null;
+        return Uri.tryParse(savedPath) ?? Uri.file(savedPath);
+      } catch (_) {
+        // The document exists already, so a failed save must not leave a half
+        // written file behind.
+        await methodChannel.invokeMethod<void>('abortSaveStream', {'id': id});
+        rethrow;
+      }
+    } finally {
       onFileSaving?.call(FilePickerStatus.done);
     }
   }

@@ -169,11 +169,27 @@ class FilePickerDarwin extends FilePickerPlatform {
     }
   }
 
-  @override
+  /// Opens a dialog where the user can select files and directories at the
+  /// same time, and returns their absolute paths, or an empty list if the
+  /// user cancelled.
+  ///
+  /// The [dialogTitle], if provided, is used as the title of the dialog on
+  /// macOS. The [initialDirectory], if provided, is where the dialog opens.
+  /// The [allowedExtensions], if provided, restrict which files can be
+  /// selected. Directories can always be selected.
+  ///
+  /// Reach it through the platform instance:
+  ///
+  /// ```dart
+  /// if (FilePickerPlatform.instance case final FilePickerDarwin darwin) {
+  ///   final paths = await darwin.pickFileAndDirectoryPaths();
+  /// }
+  /// ```
+  ///
+  /// Throws a `PlatformException` if the pick fails.
   Future<List<String>> pickFileAndDirectoryPaths({
     String? dialogTitle,
     String? initialDirectory,
-    FileType type = FileType.any,
     List<String>? allowedExtensions,
   }) async {
     final List<String>? result = await methodChannel
@@ -241,6 +257,7 @@ class FilePickerDarwin extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -278,6 +295,9 @@ class FilePickerDarwin extends FilePickerPlatform {
             "fileType": mimeType,
             "initialDirectory": initialDirectory,
             "acceptLabel": darwinOptions.acceptLabel,
+            // Only the macOS panel can limit the file types.
+            if (isMacOS && allowedExtensions != null)
+              "allowedExtensions": allowedExtensions,
             if (!isMacOS) "bytes": bytes,
           });
 

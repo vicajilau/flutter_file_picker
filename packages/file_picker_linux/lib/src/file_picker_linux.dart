@@ -124,22 +124,6 @@ class FilePickerLinux extends FilePickerPlatform {
   }
 
   @override
-  Future<List<String>> pickFileAndDirectoryPaths({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-  }) async {
-    final files = await pickFiles(
-      dialogTitle: dialogTitle,
-      initialDirectory: initialDirectory,
-      type: type,
-      allowedExtensions: allowedExtensions,
-    );
-    return files.map((e) => e.path).nonNulls.toList();
-  }
-
-  @override
   Future<String?> getDirectoryPath({
     String? dialogTitle,
     String? initialDirectory,
@@ -167,6 +151,7 @@ class FilePickerLinux extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -182,6 +167,12 @@ class FilePickerLinux extends FilePickerPlatform {
         options,
         fileName: fileName,
         initialDirectory: initialDirectory,
+        filter: Filter(
+          allowedExtensions?.isNotEmpty ?? false
+              ? FileType.custom
+              : FileType.any,
+          allowedExtensions,
+        ),
       ),
     );
 
@@ -263,10 +254,13 @@ class FilePickerLinux extends FilePickerPlatform {
     FilePickerLinuxOptions options, {
     required String fileName,
     String? initialDirectory,
+    Filter? filter,
   }) {
     return {
       ..._requestOptions(options, initialDirectory),
       'current_name': DBusString(fileName),
+      if (filter != null && filter.info.isNotEmpty)
+        'filters': filter.toDBusArray(),
     };
   }
 

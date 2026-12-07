@@ -7,6 +7,27 @@
 - **BREAKING CHANGE**: Requires `file_picker_platform_interface` 5.0.0, which no longer has `skipEntitlementsChecks()`. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
 - **BREAKING CHANGE**: Migrated to `cross_file` 0.4.0. `PlatformFile.xFile` now returns the new `XFile` API. Requires Flutter 3.41, Dart 3.11 and Android SDK 24. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - Added `FilePickerAndroidOptions.mimeTypes`. With `FileType.custom`, the picker filters by these MIME types instead of looking up `allowedExtensions`, so files with an extension Android has no MIME type for can be picked with a filter. [#2333](https://github.com/vicajilau/flutter_file_picker/issues/2333)
+- `pickDirectory()`, added in 2.2.0, also takes `darwinOptions`, which it ignores. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+- **BREAKING CHANGE**: Removed `pickFileAndDirectoryPaths()`, which only picked files here, as `pickFiles()` does. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+
+## 2.3.0
+
+- Added `saveFileFromStream()`, which writes a `Stream<Uint8List>` into the document the user picked, one chunk at a time. [#2358](https://github.com/vicajilau/flutter_file_picker/issues/2358)
+- `saveFile()` takes the new `allowedExtensions` parameter and ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
+## 2.2.2
+
+- Fixed a detached activity being kept in memory, because the plugin left its `EventChannel` handler and its references to the activity in place. [#2365](https://github.com/vicajilau/flutter_file_picker/pull/2365)
+- Fixed `clearTemporaryFiles()` leaving behind a temporary file for each compressed image. [#2365](https://github.com/vicajilau/flutter_file_picker/pull/2365)
+
+## 2.2.1
+
+- `getDirectoryPath()` now logs every failure it turns into `null`, with its code and message, instead of only `unknown_path`, so a refused directory pick leaves a trace. It still returns `null`, use `pickDirectory()` to get the error. [#2286](https://github.com/vicajilau/flutter_file_picker/issues/2286)
+
+## 2.2.0
+
+- Added `pickDirectory()`, which returns the `content://` tree URI of the picked directory. Without `FilePickerAndroidOptions`, the grant is transient and read only. Unlike `getDirectoryPath()`, a failure is thrown and `null` only means the user canceled. Requires `file_picker_platform_interface` 4.3.0.
+- Added `AndroidSAFOptions.copyToCache`, `true` by default. With `copyToCache: false` a picked document is not copied into the app cache: the file reports its `content://` URI and the size the document provider reports, or no size when it reports none. Meant for large files such as videos, where a second copy costs storage and time. The plugin does not read content URIs itself, so `readAsBytes()`, `readAsByteStream()` and `xFile` do not work for these files, and the app has to read the URI through the system. [#1839](https://github.com/vicajilau/flutter_file_picker/issues/1839)
 
 ## 2.1.6
 

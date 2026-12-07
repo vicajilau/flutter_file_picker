@@ -6,6 +6,16 @@
 - **BREAKING CHANGE**: Migrated to `cross_file` 0.4.0. `PlatformFile.xFile` now returns the new `XFile` API. Requires Flutter 3.41, Dart 3.11 and macOS 10.15. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Requires Flutter 3.41 and Dart 3.11, which provide `FlutterFramework` to plugins. `Package.swift` now depends on it, which Swift Package Manager builds warn about and future Flutter versions will require. [#2308](https://github.com/vicajilau/flutter_file_picker/issues/2308)
 - **BREAKING CHANGE**: `compressionQuality` now recompresses the picked JPEG and HEIC images on iOS, keeping their format, name and metadata. It was sent to the native side but ignored since the Swift rewrite, so apps that pass it now get smaller images. Videos, PNG files and macOS are not affected. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+- **BREAKING CHANGE**: `pickFileAndDirectoryPaths()` is no longer an override, since the platform interface and `file_picker` 14.0.0 no longer have it. Call it on `FilePickerDarwin` directly. Its `type` parameter, which had no effect, is removed. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+
+## 2.6.0
+
+- Fixed the iOS save sheet doing nothing on Save when `clearTemporaryFiles()` was called while it was open. The file being exported is now left in place until the save ends. [#2366](https://github.com/vicajilau/flutter_file_picker/issues/2366)
+- `saveFile()` limits the macOS save panel to `allowedExtensions` again, and the panel forces one of them. iOS ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)
+
+## 2.5.2
+
+- Fixed `saveFile()` on iOS leaving its temporary export file behind after a save, a cancel or a failure. It is now deleted when the request ends, since the destination holds its own copy. [#2356](https://github.com/vicajilau/flutter_file_picker/issues/2356)
 
 ## 2.5.1
 

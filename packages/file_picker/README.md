@@ -44,7 +44,8 @@ If you have any feature that you want to see in this package, please feel free t
 |-------------------------------|--------------------|--------------------|--------------------|--------------------|--------------------|--------------------|
 | `clearTemporaryFiles()`       | :white_check_mark: | :white_check_mark: | :x:                | :x:                | :x:                | :x:                |
 | `getDirectoryPath()`          | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :x:                |
-| `pickFileAndDirectoryPaths()` | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :x:                |
+| `pickDirectory()`             | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :x:                |
+| `pickFileAndDirectoryPaths()` | :x:                | :white_check_mark: | :x:                | :white_check_mark: | :x:                | :x:                |
 | `pickFile()`                  | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | `pickFiles()`                 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | `saveFile()`                  | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
@@ -109,42 +110,57 @@ The iOS and macOS native implementations live under the shared Darwin source tre
    * **v13**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes, type: FileType.custom, allowedExtensions: ['pdf']);`
    * **v14**: `await FilePicker.saveFile(fileName: 'report.pdf', bytes: bytes);`
 
-8. **Unused Classes Removed**:
+8. **Android Custom Filters Reject Extensions Without a MIME Type**:
+   * With `FileType.custom`, any extension that Android cannot map to a MIME type now throws a `PlatformException` with code `unsupported_extension` before the picker opens. Its message identifies the first such extension. This applies to a mixed list such as `['abc', 'zip']` and to a list where none are known, such as `['abc']` or `['abc', 'qzx']`. Which extensions Android knows depends on the device and its version: `xyz`, `pfx` and `p12`, for example, are known on Android 17. Previously unknown extensions were omitted, or an all-unknown list opened an unrestricted picker.
+   * If you know the MIME type of those files, pass it in `FilePickerAndroidOptions.mimeTypes`, from `package:android_file_picker`. Android then filters by those MIME types instead of looking up the extensions, which are still used on the other platforms:
+
+     ```dart
+     final files = await FilePicker.pickFiles(
+       type: FileType.custom,
+       allowedExtensions: ['abc', 'zip'],
+       androidOptions: const FilePickerAndroidOptions(
+         mimeTypes: ['application/zip', 'application/octet-stream'],
+       ),
+     );
+     ```
+
+     `application/octet-stream` is the type Android gives to files it cannot classify, so it also lets the user select every file of an unknown type, such as an `.abc` file, but not the ones with a known type, such as PDF or CSV files.
+
+   * Otherwise, use `FileType.any`, omit `allowedExtensions`, and validate the returned files in your app before using them:
+
+     ```dart
+     final files = await FilePicker.pickFiles(type: FileType.any);
+     const allowed = {'abc', 'zip'};
+     final validFiles = files
+         .where((file) => allowed.contains(file.extension?.toLowerCase()))
+         .toList();
+     ```
+
+   * This checks Android's extension-to-MIME mapping, not the installed picker apps. Installing a picker does not necessarily add a mapping. Known extensions still use the system MIME filter. Unrestricted `FileType.any` picks are unchanged.
+
+9. **Unused Classes Removed**:
    * `MethodChannelFilePicker`, `FilePickerSaveUtils` and `IllegalCharacterInFileNameException` are removed. Nothing in the plugin used them.
    * If you caught `IllegalCharacterInFileNameException`, remove that `catch`: no platform threw it. Windows reports a file name with reserved characters with an `ArgumentError`.
    * If you used `FilePickerSaveUtils.saveBytesToFile()`, write the file with `File(path).writeAsBytes(bytes)` from `dart:io`.
-9. **`compressionQuality` Now Works on iOS**:
+10. **`compressionQuality` Now Works on iOS**:
    * It was ignored on iOS. From v14, a value from 1 to 100 recompresses the picked JPEG and HEIC images there, keeping their format, name and metadata, as it already recompressed images on Android.
    * If you pass it and want the original images on iOS, pass `compressionQuality: 0`, the default, on that platform.
    * Videos are never compressed, and macOS, Linux, Windows and web ignore it.
 
-10. **Android Custom Filters Reject Extensions Without a MIME Type**:
-    * With `FileType.custom`, any extension that Android cannot map to a MIME type now throws a `PlatformException` with code `unsupported_extension` before the picker opens. Its message identifies the first such extension. This applies to a mixed list such as `['abc', 'zip']` and to a list where none are known, such as `['abc']` or `['abc', 'qzx']`. Which extensions Android knows depends on the device and its version: `xyz`, `pfx` and `p12`, for example, are known on Android 17. Previously unknown extensions were omitted, or an all-unknown list opened an unrestricted picker.
-    * If you know the MIME type of those files, pass it in `FilePickerAndroidOptions.mimeTypes`, from `package:android_file_picker`. Android then filters by those MIME types instead of looking up the extensions, which are still used on the other platforms:
+11. **`FilePicker.pickFileAndDirectoryPaths()` Removed**:
+   * Only iOS and macOS can pick files and directories in the same dialog, so it now only lives in their platform package. Add `file_picker_darwin` as a direct dependency and call it on `FilePickerDarwin`. Its `type` parameter never had any effect and is removed.
 
-      ```dart
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['abc', 'zip'],
-        androidOptions: const FilePickerAndroidOptions(
-          mimeTypes: ['application/zip', 'application/octet-stream'],
-        ),
-      );
-      ```
+     ```dart
+     // v13
+     final paths = await FilePicker.pickFileAndDirectoryPaths();
 
-      `application/octet-stream` is the type Android gives to files it cannot classify, so it also lets the user select every file of an unknown type, such as an `.abc` file, but not the ones with a known type, such as PDF or CSV files.
+     // v14
+     if (FilePickerPlatform.instance case final FilePickerDarwin darwin) {
+       final paths = await darwin.pickFileAndDirectoryPaths();
+     }
+     ```
 
-    * Otherwise, use `FileType.any`, omit `allowedExtensions`, and validate the returned files in your app before using them:
-
-      ```dart
-      final files = await FilePicker.pickFiles(type: FileType.any);
-      const allowed = {'abc', 'zip'};
-      final validFiles = files
-          .where((file) => allowed.contains(file.extension?.toLowerCase()))
-          .toList();
-      ```
-
-    * This checks Android's extension-to-MIME mapping, not the installed picker apps. Installing a picker does not necessarily add a mapping. Known extensions still use the system MIME filter. Unrestricted `FileType.any` picks are unchanged.
+   * On Android, Linux and Windows it only picked files. Use `pickFiles()` there, and read `path` from each result.
 
 ## Migrating to v13
 
@@ -366,12 +382,14 @@ and only the most recent lost pick is kept. To reproduce it, enable
 #### Pick a directory
 
 ```dart
-String? selectedDirectory = await FilePicker.getDirectoryPath();
+Uri? selectedDirectory = await FilePicker.pickDirectory();
 
 if (selectedDirectory == null) {
   // User canceled the picker
 }
 ```
+
+On Android the result is the `content://` tree URI, which is what the app can read through the Storage Access Framework. On the other platforms it is a `file` URI, so `selectedDirectory.toFilePath()` gives the path. `getDirectoryPath()` still works, but is deprecated.
 
 #### Save-file / save-as dialog
 

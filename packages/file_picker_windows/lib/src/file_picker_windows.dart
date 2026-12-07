@@ -11,6 +11,45 @@ import 'file_picker_windows_options.dart';
 import 'open_save_file_args.dart';
 import 'windows_platform_file.dart';
 
+/// Flags every picker dialog sets on top of its own: file-system items only,
+/// no change of the process working directory, and, unless [addToRecent], no
+/// entry in the Windows recent-documents list. Without
+/// [FOS_DONTADDTORECENT] Windows records every picked file under the process
+/// AppUserModelID, so imported and exported files show up in the app's
+/// taskbar Jump List.
+int _commonDialogOptions(bool addToRecent) =>
+    FOS_FORCEFILESYSTEM |
+    FOS_NOCHANGEDIR |
+    (addToRecent ? 0 : FOS_DONTADDTORECENT);
+
+/// The options of the folder dialog, given the dialog's [defaults].
+@visibleForTesting
+int folderDialogOptions(int defaults, {required bool addToRecent}) =>
+    defaults | FOS_PICKFOLDERS | _commonDialogOptions(addToRecent);
+
+/// The options of the open-file dialog, given the dialog's [defaults].
+@visibleForTesting
+int openDialogOptions(
+  int defaults, {
+  required bool allowMultiple,
+  required bool addToRecent,
+}) =>
+    defaults |
+    FOS_FILEMUSTEXIST |
+    _commonDialogOptions(addToRecent) |
+    (allowMultiple ? FOS_ALLOWMULTISELECT : 0);
+
+/// The options of the save-file dialog, given the dialog's [defaults].
+@visibleForTesting
+int saveDialogOptions(
+  int defaults, {
+  required bool confirmOverwrite,
+  required bool addToRecent,
+}) =>
+    defaults |
+    _commonDialogOptions(addToRecent) |
+    (confirmOverwrite ? FOS_OVERWRITEPROMPT : 0);
+
 /// An implementation of [FilePickerPlatform] for Windows.
 class FilePickerWindows extends FilePickerPlatform {
   /// Registers this class as the default instance of [FilePickerPlatform].
@@ -95,6 +134,7 @@ class FilePickerWindows extends FilePickerPlatform {
             lockParentWindow: resolved.lockParentWindow,
             parentWindowHandle: resolved.parentWindowHandle,
             acceptLabel: resolved.acceptLabel,
+            addToRecent: resolved.addToRecent,
           ),
         ) ??
         <String>[];
@@ -103,22 +143,6 @@ class FilePickerWindows extends FilePickerPlatform {
     }
 
     return [for (final path in fileNames) WindowsPlatformFile.fromPath(path)];
-  }
-
-  @override
-  Future<List<String>> pickFileAndDirectoryPaths({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-  }) async {
-    final files = await pickFiles(
-      dialogTitle: dialogTitle,
-      initialDirectory: initialDirectory,
-      type: type,
-      allowedExtensions: allowedExtensions,
-    );
-    return [for (final file in files) file.uri.toFilePath(windows: true)];
   }
 
   @override
@@ -139,6 +163,7 @@ class FilePickerWindows extends FilePickerPlatform {
       'lockParentWindow': resolved.lockParentWindow,
       'parentWindowHandle': resolved.parentWindowHandle,
       'acceptLabel': resolved.acceptLabel,
+      'addToRecent': resolved.addToRecent,
     });
   }
 
@@ -149,6 +174,7 @@ class FilePickerWindows extends FilePickerPlatform {
     bool lockParentWindow = args['lockParentWindow'] as bool? ?? false;
     int? parentWindowHandle = args['parentWindowHandle'] as int?;
     String? acceptLabel = args['acceptLabel'] as String?;
+    bool addToRecent = args['addToRecent'] as bool? ?? false;
 
     final hr = CoInitializeEx(
       COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE,
@@ -162,11 +188,10 @@ class FilePickerWindows extends FilePickerPlatform {
       return using((arena) {
         final fileDialog = arena.com<IFileOpenDialog>(FileOpenDialog);
 
-        final options =
-            fileDialog.getOptions() |
-            FOS_PICKFOLDERS |
-            FOS_FORCEFILESYSTEM |
-            FOS_NOCHANGEDIR;
+        final options = folderDialogOptions(
+          fileDialog.getOptions(),
+          addToRecent: addToRecent,
+        );
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
         fileDialog.setTitle(arena.pcwstr(dialogTitle ?? 'Select Folder'));
@@ -224,6 +249,7 @@ class FilePickerWindows extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const FilePickerWindowsOptions(),
@@ -238,10 +264,15 @@ class FilePickerWindows extends FilePickerPlatform {
         defaultFileName: fileName,
         dialogTitle: dialogTitle,
         initialDirectory: initialDirectory,
+        type: allowedExtensions?.isNotEmpty ?? false
+            ? FileType.custom
+            : FileType.any,
+        allowedExtensions: allowedExtensions,
         lockParentWindow: resolved.lockParentWindow,
         confirmOverwrite: true,
         parentWindowHandle: resolved.parentWindowHandle,
         acceptLabel: resolved.acceptLabel,
+        addToRecent: resolved.addToRecent,
       ),
     );
     if (savedFilePath != null) {
@@ -267,14 +298,11 @@ class FilePickerWindows extends FilePickerPlatform {
       return using((arena) {
         final fileDialog = arena.com<IFileOpenDialog>(FileOpenDialog);
 
-        var options =
-            fileDialog.getOptions() |
-            FOS_FORCEFILESYSTEM |
-            FOS_FILEMUSTEXIST |
-            FOS_NOCHANGEDIR;
-        if (args.allowMultiple) {
-          options |= FOS_ALLOWMULTISELECT;
-        }
+        final options = openDialogOptions(
+          fileDialog.getOptions(),
+          allowMultiple: args.allowMultiple,
+          addToRecent: args.addToRecent,
+        );
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
         fileDialog.setTitle(arena.pcwstr(args.dialogTitle ?? 'Select File'));
@@ -339,10 +367,14 @@ class FilePickerWindows extends FilePickerPlatform {
       return using((arena) {
         final fileDialog = arena.com<IFileSaveDialog>(FileSaveDialog);
 
-        var options =
-            fileDialog.getOptions() | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR;
-        if (args.confirmOverwrite) {
-          options |= FOS_OVERWRITEPROMPT;
+        var options = saveDialogOptions(
+          fileDialog.getOptions(),
+          confirmOverwrite: args.confirmOverwrite,
+          addToRecent: args.addToRecent,
+        );
+        // Only the listed extensions can be saved, as on macOS.
+        if (args.type == FileType.custom) {
+          options |= FOS_STRICTFILETYPES;
         }
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
 
@@ -442,6 +474,7 @@ class FilePickerWindows extends FilePickerPlatform {
       _ => FilePickerWindowsOptions(
         lockParentWindow: windowsOptions.lockParentWindow,
         acceptLabel: windowsOptions.acceptLabel,
+        addToRecent: windowsOptions.addToRecent,
       ),
     };
   }
