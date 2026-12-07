@@ -16,6 +16,7 @@ class OpenSaveFileArgs {
     this.parentWindowHandle,
     this.acceptLabel,
     this.addToRecent = false,
+    this.enforceExtension = true,
   });
 
   /// Default file name suggested in the save dialog.
@@ -50,4 +51,8 @@ class OpenSaveFileArgs {
 
   /// Whether the picked items are added to the Windows recent documents list.
   final bool addToRecent;
+
+  /// Whether the save dialog only accepts the [allowedExtensions], which maps
+  /// to `FOS_STRICTFILETYPES`. Has no effect on the open dialogs.
+  final bool enforceExtension;
 }

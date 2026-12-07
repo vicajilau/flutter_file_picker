@@ -1,5 +1,6 @@
 ## 5.0.0
 
+- **BREAKING CHANGE**: `saveFile()` no longer takes `allowedExtensions`, which 4.4.0 restored. Implementations must remove it from their overrides. `DarwinOptions` and `WindowsOptions` take `saveExtensions` and `enforceExtension` instead, and `LinuxOptions` takes `saveExtensions`. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 - **BREAKING CHANGE**: `getDirectoryPath()`, `saveFile()` and `saveFileFromStream()` now take a `darwinOptions` parameter. Implementations must add it to their overrides. [#1861](https://github.com/vicajilau/flutter_file_picker/issues/1861)
 - **BREAKING CHANGE**: Removed `FilePickerPlatform.skipEntitlementsChecks()`. It is now only on `FilePickerDarwin`. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
 - **BREAKING CHANGE**: Removed `MethodChannelFilePicker`, `FilePickerSaveUtils` and `IllegalCharacterInFileNameException`. Nothing in the plugin used them: `MethodChannelFilePicker` implemented no method, and no platform threw the exception. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)

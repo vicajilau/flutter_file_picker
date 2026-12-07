@@ -249,7 +249,6 @@ class FilePickerWindows extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const FilePickerWindowsOptions(),
@@ -264,10 +263,11 @@ class FilePickerWindows extends FilePickerPlatform {
         defaultFileName: fileName,
         dialogTitle: dialogTitle,
         initialDirectory: initialDirectory,
-        type: allowedExtensions?.isNotEmpty ?? false
+        type: resolved.saveExtensions?.isNotEmpty ?? false
             ? FileType.custom
             : FileType.any,
-        allowedExtensions: allowedExtensions,
+        allowedExtensions: resolved.saveExtensions,
+        enforceExtension: resolved.enforceExtension,
         lockParentWindow: resolved.lockParentWindow,
         confirmOverwrite: true,
         parentWindowHandle: resolved.parentWindowHandle,
@@ -373,7 +373,7 @@ class FilePickerWindows extends FilePickerPlatform {
           addToRecent: args.addToRecent,
         );
         // Only the listed extensions can be saved, as on macOS.
-        if (args.type == FileType.custom) {
+        if (args.type == FileType.custom && args.enforceExtension) {
           options |= FOS_STRICTFILETYPES;
         }
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
@@ -475,6 +475,8 @@ class FilePickerWindows extends FilePickerPlatform {
         lockParentWindow: windowsOptions.lockParentWindow,
         acceptLabel: windowsOptions.acceptLabel,
         addToRecent: windowsOptions.addToRecent,
+        saveExtensions: windowsOptions.saveExtensions,
+        enforceExtension: windowsOptions.enforceExtension,
       ),
     };
   }

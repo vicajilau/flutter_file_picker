@@ -6,6 +6,8 @@ class WindowsOptions extends DesktopWindowOptions {
   const WindowsOptions({
     this.acceptLabel,
     this.addToRecent = false,
+    this.saveExtensions,
+    this.enforceExtension = true,
     super.lockParentWindow,
   });
 
@@ -24,4 +26,25 @@ class WindowsOptions extends DesktopWindowOptions {
   ///
   /// Maps to the absence of `FOS_DONTADDTORECENT` in `IFileDialog::SetOptions`.
   final bool addToRecent;
+
+  /// The file types the save dialog of `saveFile()` offers, without a leading
+  /// dot (e.g. `['jpg', 'png']`).
+  ///
+  /// The user can pick any of them by typing the extension, and the first one
+  /// is added when none is typed. See [enforceExtension] for what happens when
+  /// the user types another one. Has no effect on the open dialogs.
+  final List<String>? saveExtensions;
+
+  /// Whether the save dialog forces one of the [saveExtensions] onto the file
+  /// name.
+  ///
+  /// With `true`, the default, typing another extension adds a listed one, so
+  /// `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does not convert
+  /// the bytes, so check the extension of the returned `Uri` if the app writes
+  /// a different format for each one. With `false`, the dialog only offers the
+  /// list and keeps the name the user typed.
+  ///
+  /// Maps to `FOS_STRICTFILETYPES` in `IFileDialog::SetOptions`. Has no effect
+  /// without [saveExtensions].
+  final bool enforceExtension;
 }
