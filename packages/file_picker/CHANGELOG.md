@@ -1,6 +1,7 @@
 ## 13.6.0
 
-- Deprecated the `allowedExtensions` parameter of `FilePicker.saveFile()`. On Windows and Linux use `saveExtensions` in `WindowsOptions` and `LinuxOptions`, which take precedence over it. `WindowsOptions.enforceSaveExtension` set to `false` offers the list without forcing one of its extensions onto the name. macOS has no option for it until `darwinOptions` arrives in 14.0.0, so keep passing `allowedExtensions` there. It is removed in 14.0.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373) Requires `file_picker_platform_interface` 4.5.0, `windows_file_picker` 2.2.0 and `file_picker_linux` 2.1.0.
+- `saveFile()` and `saveFileFromStream()` take `darwinOptions`, so `DarwinOptions.acceptLabel` also sets the confirm button text of the macOS save panel. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Deprecated the `allowedExtensions` parameter of `FilePicker.saveFile()`. Use `saveExtensions` in `DarwinOptions`, `WindowsOptions` and `LinuxOptions`, which take precedence over it. `enforceSaveExtension` set to `false` in the Darwin or Windows options offers the list without forcing one of its extensions onto the name. It is removed in 14.0.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373) Requires `file_picker_platform_interface` 4.5.0, `file_picker_darwin` 2.4.4, `android_file_picker` 2.4.0, `file_picker_web` 4.3.0, `windows_file_picker` 2.2.0 and `file_picker_linux` 2.1.0.
 
 ## 13.5.0
 

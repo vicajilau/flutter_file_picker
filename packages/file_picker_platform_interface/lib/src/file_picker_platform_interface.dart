@@ -201,12 +201,12 @@ abstract class FilePickerPlatform extends PlatformInterface {
   /// The [allowedExtensions], if provided, limit the file types the save dialog accepts, without
   /// a leading dot (e.g. `['jpg', 'png']`). Implementations that cannot limit the dialog ignore it.
   /// macOS and Windows also force one of them when the user types another extension.
-  /// It is deprecated in favor of `saveExtensions` in `WindowsOptions` and `LinuxOptions`, which
+  /// It is deprecated in favor of `saveExtensions` in `DarwinOptions`, `WindowsOptions` and `LinuxOptions`, which
   /// take precedence over it, and is removed in v5.0.0 of this package.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
-  /// The [windowsOptions], [linuxOptions], and [webOptions] parameters
+  /// The [darwinOptions], [windowsOptions], [linuxOptions], and [webOptions] parameters
   /// allow platform-specific configurations for the save file dialog.
   ///
   /// Returns the [Uri] of the saved file, or `null` if the user canceled the operation.
@@ -218,12 +218,12 @@ abstract class FilePickerPlatform extends PlatformInterface {
     String? dialogTitle,
     String? initialDirectory,
     @Deprecated(
-      'Use saveExtensions in WindowsOptions and LinuxOptions instead. '
-      'macOS gets its own option in file_picker v14.0.0, together with '
-      'darwinOptions. This parameter will be removed in v14.0.0.',
+      'Use saveExtensions in DarwinOptions, WindowsOptions and LinuxOptions instead. '
+      'This parameter will be removed in v5.0.0.',
     )
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
@@ -250,7 +250,7 @@ abstract class FilePickerPlatform extends PlatformInterface {
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android reports it for now.
   ///
-  /// The [windowsOptions], [linuxOptions], and [webOptions] parameters
+  /// The [darwinOptions], [windowsOptions], [linuxOptions], and [webOptions] parameters
   /// allow platform-specific configurations for the save file dialog.
   ///
   /// Returns the [Uri] of the saved file, or `null` if the user canceled the operation.
@@ -265,6 +265,7 @@ abstract class FilePickerPlatform extends PlatformInterface {
     String? dialogTitle,
     String? initialDirectory,
     Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),

@@ -18,6 +18,8 @@ class DarwinOptions {
     this.acceptLabel,
     this.orderedSelection = true,
     this.copyMedia = true,
+    this.saveExtensions,
+    this.enforceSaveExtension = true,
   });
 
   /// The preferred representation for media selected from the iOS photo
@@ -61,6 +63,31 @@ class DarwinOptions {
   /// Only applies to `FileType.image`, `FileType.video` and `FileType.media`,
   /// which use the photo library picker. It has no effect on macOS.
   final bool copyMedia;
+
+  /// The file types the save panel of `saveFile()` offers, without a leading
+  /// dot (e.g. `['jpg', 'png']`). It replaces the deprecated
+  /// `allowedExtensions` parameter of `saveFile()`, and takes precedence over
+  /// it.
+  ///
+  /// Only applies on macOS, where it limits `NSSavePanel`, and by default also
+  /// forces one of the listed extensions onto the file name, see
+  /// [enforceSaveExtension]. Without it, the panel accepts the extension of the
+  /// suggested file name. iOS has no such option, since the type of the
+  /// exported file is deduced from its bytes.
+  final List<String>? saveExtensions;
+
+  /// Whether the save panel forces one of the [saveExtensions] onto the file
+  /// name.
+  ///
+  /// It is `true` by default: typing another extension adds a listed one, so
+  /// `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does not convert
+  /// the bytes, so check the extension of the returned `Uri` if the app writes
+  /// a different format for each one. With `false`, the panel only offers the
+  /// list and keeps the name the user typed, as
+  /// `NSSavePanel.allowsOtherFileTypes` does.
+  ///
+  /// Has no effect without [saveExtensions], or on iOS.
+  final bool enforceSaveExtension;
 
   /// Throws an [ArgumentError] if this configuration conflicts with
   /// [compressionQuality].

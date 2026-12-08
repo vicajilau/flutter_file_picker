@@ -1,6 +1,6 @@
 ## 2.2.0
 
-- `saveFile()` limits the save dialog to `WindowsOptions.saveExtensions`, which takes precedence over the deprecated `allowedExtensions`. `WindowsOptions.enforceSaveExtension` set to `false` keeps the name the user types instead of forcing a listed extension, by leaving out `FOS_STRICTFILETYPES`. Requires `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- `saveFile()` limits the save dialog to `WindowsOptions.saveExtensions`, which takes precedence over the deprecated `allowedExtensions`. `WindowsOptions.enforceSaveExtension` set to `false` keeps the name the user types instead of forcing a listed extension, by leaving out `FOS_STRICTFILETYPES`. `saveFile()` takes the new `darwinOptions` parameter and ignores it. Requires `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 
 
 ## 2.1.0

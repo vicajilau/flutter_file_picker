@@ -1,3 +1,7 @@
+## 4.3.0
+
+- `saveFile()` takes the new `darwinOptions` parameter of `file_picker_platform_interface` 4.5.0 and ignores it. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+
 ## 4.2.3
 
 - `saveFile()` takes the new `allowedExtensions` parameter and ignores it. Requires `file_picker_platform_interface` 4.4.0. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)

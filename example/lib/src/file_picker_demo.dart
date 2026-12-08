@@ -381,9 +381,9 @@ class _FilePickerDemoState extends State<FilePickerDemo> {
         dialogTitle: _dialogTitleController.text,
         fileName: targetFileName,
         initialDirectory: _initialDirectoryController.text,
-        // macOS has no option for it before v14.0.0, so it still takes this.
-        // ignore: deprecated_member_use
-        allowedExtensions: _allowedExtensionsFromInput(),
+        darwinOptions: DarwinOptions(
+          saveExtensions: _allowedExtensionsFromInput(),
+        ),
         windowsOptions: WindowsOptions(
           lockParentWindow: _lockParentWindow,
           saveExtensions: _allowedExtensionsFromInput(),

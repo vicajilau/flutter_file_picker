@@ -1,6 +1,7 @@
 ## 4.5.0
 
-- Added `WindowsOptions.saveExtensions` and `WindowsOptions.enforceSaveExtension`, and `LinuxOptions.saveExtensions`. They replace the `allowedExtensions` parameter of `saveFile()`, which is deprecated and will be removed in 5.0.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- `saveFile()` and `saveFileFromStream()` take a `darwinOptions` parameter. Implementations must add it to their overrides, and may ignore it. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Added `saveExtensions` and `enforceSaveExtension` to `DarwinOptions` and `WindowsOptions`, and `saveExtensions` to `LinuxOptions`. They replace the `allowedExtensions` parameter of `saveFile()`, which is deprecated and will be removed in 5.0.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 
 ## 4.4.0
 
