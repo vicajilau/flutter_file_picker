@@ -6,7 +6,7 @@
   See the migration guide. [#2286](https://github.com/vicajilau/flutter_file_picker/issues/2286)
 - **BREAKING CHANGE**: Removed `withData`, `withReadStream` and `readSequential` from `FilePickerWebOptions`, deprecated since `file_picker_web` 4.1.0. Picked files are no longer read at pick time, use `PlatformFile.readAsBytes()` or `readAsByteStream()`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - Requires `file_picker_linux` 3.0.0 and `windows_file_picker` 3.0.0, which remove the `bytes` parameter of `LinuxPlatformFile.fromPath()` and `WindowsPlatformFile.fromPath()`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
-- `getDirectoryPath()`, `saveFile()` and `saveFileFromStream()` now take `darwinOptions`, so `DarwinOptions.acceptLabel` also sets their confirm button text on macOS. [#1861](https://github.com/vicajilau/flutter_file_picker/issues/1861)
+- `getDirectoryPath()` now takes `darwinOptions`, so `DarwinOptions.acceptLabel` also sets its confirm button text on macOS. [#1861](https://github.com/vicajilau/flutter_file_picker/issues/1861)
 - **BREAKING CHANGE**: `getDirectoryPath()` throws a `PlatformException` when the pick fails on Android, iOS or macOS, instead of returning `null` as if it was cancelled. See the migration guide. [#2286](https://github.com/vicajilau/flutter_file_picker/issues/2286)
 - **BREAKING CHANGE**: Removed `FilePicker.skipEntitlementsChecks()`. Platform specific APIs now only live in their platform package, so call `FilePickerDarwin.skipEntitlementsChecks()` from `package:file_picker_darwin` instead. See the migration guide. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
 - **BREAKING CHANGE**: Removed `MethodChannelFilePicker`, `FilePickerSaveUtils` and `IllegalCharacterInFileNameException`, which nothing in the plugin used. See the migration guide. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
@@ -15,6 +15,11 @@
 - On Android, `FilePickerAndroidOptions.mimeTypes` from `android_file_picker` 3.0.0 sets the MIME types a custom pick is filtered by, for extensions Android has no MIME type for. See the migration guide. [#2333](https://github.com/vicajilau/flutter_file_picker/issues/2333)
 - `pickDirectory()`, added in 13.4.0, also takes `darwinOptions`, like `getDirectoryPath()`, and throws a `PlatformException` when the pick fails on every platform. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Removed `FilePicker.pickFileAndDirectoryPaths()`, deprecated since 13.4.0. Only iOS and macOS can pick files and directories in one dialog, so it only lives on `FilePickerDarwin`, from `package:file_picker_darwin`. On Android, Linux and Windows it only picked files, use `pickFiles()` there. See the migration guide. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+
+## 13.6.0
+
+- Added `darwinOptions` to `saveFile()` and `saveFileFromStream()`, so `DarwinOptions.acceptLabel` also sets the confirm button text of the macOS save panel. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Deprecated the `allowedExtensions` parameter of `FilePicker.saveFile()`. Use `saveExtensions` in `DarwinOptions`, `WindowsOptions` and `LinuxOptions` instead. Set `enforceSaveExtension` to `false` in the Darwin or Windows options to keep the name the user types, instead of forcing a listed extension onto it. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 
 ## 13.5.0
 

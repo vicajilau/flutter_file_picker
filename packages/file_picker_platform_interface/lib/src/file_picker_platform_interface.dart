@@ -194,6 +194,10 @@ abstract class FilePickerPlatform extends PlatformInterface {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
+    @Deprecated(
+      'Use saveExtensions in DarwinOptions, WindowsOptions and LinuxOptions instead. '
+      'This parameter will be removed in v5.0.0.',
+    )
     List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),

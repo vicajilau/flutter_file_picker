@@ -288,6 +288,10 @@ class FilePickerDarwin extends FilePickerPlatform {
         );
       }
 
+      // Only the macOS panel can limit the file types.
+      final List<String>? extensions = isMacOS
+          ? darwinOptions.saveExtensions ?? allowedExtensions
+          : null;
       final String? savedPath = await methodChannel.invokeMethod<String>(
         "save",
         {
@@ -296,9 +300,10 @@ class FilePickerDarwin extends FilePickerPlatform {
           "fileType": mimeType,
           "initialDirectory": initialDirectory,
           "acceptLabel": darwinOptions.acceptLabel,
-          // Only the macOS panel can limit the file types.
-          if (isMacOS && allowedExtensions != null)
-            "allowedExtensions": allowedExtensions,
+          if (extensions != null) ...{
+            "allowedExtensions": extensions,
+            "enforceExtension": darwinOptions.enforceSaveExtension,
+          },
           if (!isMacOS) "bytes": bytes,
         },
       );

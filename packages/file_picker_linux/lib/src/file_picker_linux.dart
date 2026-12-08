@@ -159,6 +159,7 @@ class FilePickerLinux extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     final options = resolveOptions(linuxOptions);
+    final extensions = options.saveExtensions ?? allowedExtensions;
 
     final replyPath = await xdpChooser.callSaveFile(
       formatParentWindow(options.parentWindow),
@@ -168,10 +169,8 @@ class FilePickerLinux extends FilePickerPlatform {
         fileName: fileName,
         initialDirectory: initialDirectory,
         filter: Filter(
-          allowedExtensions?.isNotEmpty ?? false
-              ? FileType.custom
-              : FileType.any,
-          allowedExtensions,
+          extensions?.isNotEmpty ?? false ? FileType.custom : FileType.any,
+          extensions,
         ),
       ),
     );
@@ -309,6 +308,7 @@ class FilePickerLinux extends FilePickerPlatform {
       FilePickerLinuxOptions opts => opts,
       _ => FilePickerLinuxOptions(
         acceptLabel: linuxOptions.acceptLabel,
+        saveExtensions: linuxOptions.saveExtensions,
         lockParentWindow: linuxOptions.lockParentWindow,
       ),
     };

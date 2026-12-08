@@ -257,6 +257,7 @@ class FilePickerWindows extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     final resolved = _resolveWindowsOptions(windowsOptions);
+    final extensions = resolved.saveExtensions ?? allowedExtensions;
 
     final savedFilePath = await compute(
       _callSaveFile,
@@ -264,10 +265,9 @@ class FilePickerWindows extends FilePickerPlatform {
         defaultFileName: fileName,
         dialogTitle: dialogTitle,
         initialDirectory: initialDirectory,
-        type: allowedExtensions?.isNotEmpty ?? false
-            ? FileType.custom
-            : FileType.any,
-        allowedExtensions: allowedExtensions,
+        type: extensions?.isNotEmpty ?? false ? FileType.custom : FileType.any,
+        allowedExtensions: extensions,
+        enforceSaveExtension: resolved.enforceSaveExtension,
         lockParentWindow: resolved.lockParentWindow,
         confirmOverwrite: true,
         parentWindowHandle: resolved.parentWindowHandle,
@@ -373,7 +373,7 @@ class FilePickerWindows extends FilePickerPlatform {
           addToRecent: args.addToRecent,
         );
         // Only the listed extensions can be saved, as on macOS.
-        if (args.type == FileType.custom) {
+        if (args.type == FileType.custom && args.enforceSaveExtension) {
           options |= FOS_STRICTFILETYPES;
         }
         fileDialog.setOptions(FILEOPENDIALOGOPTIONS(options));
@@ -475,6 +475,8 @@ class FilePickerWindows extends FilePickerPlatform {
         lockParentWindow: windowsOptions.lockParentWindow,
         acceptLabel: windowsOptions.acceptLabel,
         addToRecent: windowsOptions.addToRecent,
+        saveExtensions: windowsOptions.saveExtensions,
+        enforceSaveExtension: windowsOptions.enforceSaveExtension,
       ),
     };
   }
