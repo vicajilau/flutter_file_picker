@@ -209,8 +209,6 @@ abstract final class FilePicker {
   /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
   /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it, and Linux uses it as a
   /// filter. The other platforms ignore it. Without it, macOS accepts the extension of [fileName].
-  /// It is deprecated: use `saveExtensions` in [darwinOptions], [windowsOptions] and
-  /// [linuxOptions], which take precedence over it. It is removed in v14.0.0.
   ///
   /// On macOS and Windows, `saveExtensions` filters the dialog and, by default, forces one of the
   /// listed extensions onto the name, so `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does

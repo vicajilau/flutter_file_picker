@@ -65,9 +65,7 @@ class DarwinOptions {
   final bool copyMedia;
 
   /// The file types the save panel of `saveFile()` offers, without a leading
-  /// dot (e.g. `['jpg', 'png']`). It replaces the deprecated
-  /// `allowedExtensions` parameter of `saveFile()`, and takes precedence over
-  /// it.
+  /// dot (e.g. `['jpg', 'png']`).
   ///
   /// Only applies on macOS, where it limits `NSSavePanel`, and by default also
   /// forces one of the listed extensions onto the file name, see

@@ -1,6 +1,6 @@
 ## 2.4.0
 
-- `saveFile()` and `saveFileFromStream()` take the new `darwinOptions` parameter of `file_picker_platform_interface` 4.5.0 and ignore it. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Updated to `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 
 ## 2.3.0
 

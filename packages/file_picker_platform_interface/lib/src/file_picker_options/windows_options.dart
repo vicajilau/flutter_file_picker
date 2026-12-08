@@ -28,9 +28,7 @@ class WindowsOptions extends DesktopWindowOptions {
   final bool addToRecent;
 
   /// The file types the save dialog of `saveFile()` offers, without a leading
-  /// dot (e.g. `['jpg', 'png']`). It replaces the deprecated
-  /// `allowedExtensions` parameter of `saveFile()`, and takes precedence over
-  /// it.
+  /// dot (e.g. `['jpg', 'png']`).
   ///
   /// It filters the dialog, and by default it also forces one of the listed
   /// extensions onto the file name, see [enforceSaveExtension]. Has no effect

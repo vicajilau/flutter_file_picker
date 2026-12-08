@@ -15,9 +15,7 @@ class LinuxOptions extends DesktopWindowOptions {
   final String? acceptLabel;
 
   /// The file types the save dialog of `saveFile()` offers as a filter,
-  /// without a leading dot (e.g. `['jpg', 'png']`). It replaces the deprecated
-  /// `allowedExtensions` parameter of `saveFile()`, and takes precedence over
-  /// it.
+  /// without a leading dot (e.g. `['jpg', 'png']`).
   ///
   /// The portal only filters the dialog, so it cannot force an extension onto
   /// the file name. Has no effect on the open dialogs.
