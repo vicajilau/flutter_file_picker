@@ -1,3 +1,9 @@
+## 4.5.0
+
+- Added a `darwinOptions` parameter to `saveFile()` and `saveFileFromStream()`. Implementations must add it to their overrides. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Added `saveExtensions` and `enforceSaveExtension` to `DarwinOptions` and `WindowsOptions`, and `saveExtensions` to `LinuxOptions`. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Deprecated the `allowedExtensions` parameter of `saveFile()`, in favor of `saveExtensions`. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+
 ## 4.4.0
 
 - Added `WindowsOptions.addToRecent`, `false` by default. It sets whether the picked files and folders are added to the Windows recent documents list.

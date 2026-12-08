@@ -1,3 +1,7 @@
+## 2.2.0
+
+- `saveFile()` limits the save dialog to `WindowsOptions.saveExtensions`. With `WindowsOptions.enforceSaveExtension` set to `false`, it keeps the name the user types instead of forcing a listed extension.
+- Updated to `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 
 ## 2.1.0
 

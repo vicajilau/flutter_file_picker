@@ -5,6 +5,7 @@ final class FilePickerLinuxOptions extends LinuxOptions {
   const FilePickerLinuxOptions({
     this.parentWindow,
     super.acceptLabel,
+    super.saveExtensions,
     super.lockParentWindow,
   });
 

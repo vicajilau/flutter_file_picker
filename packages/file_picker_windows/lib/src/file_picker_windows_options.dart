@@ -6,6 +6,8 @@ final class FilePickerWindowsOptions extends WindowsOptions {
     this.parentWindowHandle,
     super.acceptLabel,
     super.addToRecent,
+    super.saveExtensions,
+    super.enforceSaveExtension,
     super.lockParentWindow,
   });
 

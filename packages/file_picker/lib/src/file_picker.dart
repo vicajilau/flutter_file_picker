@@ -207,17 +207,18 @@ abstract final class FilePicker {
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
   /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. The user can pick any of
-  /// them by typing the extension, and the first one is added when none is typed. The other
-  /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
+  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it, and Linux uses it as a
+  /// filter. The other platforms ignore it. Without it, macOS accepts the extension of [fileName].
   ///
-  /// When the user types another extension, both force one of the listed ones, so `Report.pdf`
-  /// is saved as `Report.pdf.jpg`. The plugin does not convert [bytes], so check the extension of
-  /// the returned [Uri] if the app writes a different format for each one.
+  /// On macOS and Windows, `saveExtensions` filters the dialog and, by default, forces one of the
+  /// listed extensions onto the name, so `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does
+  /// not convert [bytes], so check the extension of the returned [Uri] if the app writes a
+  /// different format for each one. Set `enforceSaveExtension` to `false` in [darwinOptions] or
+  /// [windowsOptions] to only filter.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
-  /// The [windowsOptions], [linuxOptions], and [webOptions] parameters
+  /// The [darwinOptions], [windowsOptions], [linuxOptions], and [webOptions] parameters
   /// allow for platform-specific configurations when configuring the save file dialog.
   ///
   /// Returns the [Uri] of the saved file, or `null` if the user canceled the operation.
@@ -246,36 +247,27 @@ abstract final class FilePicker {
       'This parameter will be removed in file_picker v14.0.0.',
     )
     FileType type = FileType.any,
+    @Deprecated(
+      'Use saveExtensions in DarwinOptions, WindowsOptions and LinuxOptions instead. '
+      'This parameter will be removed in v14.0.0.',
+    )
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) {
-    // `file_picker_darwin` 2.5.0 to 2.5.2 cannot take `allowedExtensions`, and an
-    // app locked to one of them would fail on any call that names it, even with
-    // null. Leave it out unless it is set, so only a call that uses it needs 2.6.0.
-    if (allowedExtensions == null) {
-      return FilePickerPlatform.instance.saveFile(
-        fileName: fileName,
-        bytes: bytes,
-        mimeType: mimeType,
-        dialogTitle: dialogTitle,
-        initialDirectory: initialDirectory,
-        onFileSaving: onFileSaving,
-        windowsOptions: windowsOptions,
-        linuxOptions: linuxOptions,
-        webOptions: webOptions,
-      );
-    }
     return FilePickerPlatform.instance.saveFile(
       fileName: fileName,
       bytes: bytes,
       mimeType: mimeType,
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
+      // ignore: deprecated_member_use
       allowedExtensions: allowedExtensions,
       onFileSaving: onFileSaving,
+      darwinOptions: darwinOptions,
       windowsOptions: windowsOptions,
       linuxOptions: linuxOptions,
       webOptions: webOptions,
@@ -312,6 +304,7 @@ abstract final class FilePicker {
     String? dialogTitle,
     String? initialDirectory,
     Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
@@ -323,6 +316,7 @@ abstract final class FilePicker {
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
       onFileSaving: onFileSaving,
+      darwinOptions: darwinOptions,
       windowsOptions: windowsOptions,
       linuxOptions: linuxOptions,
       webOptions: webOptions,

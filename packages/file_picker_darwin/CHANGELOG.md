@@ -1,3 +1,8 @@
+## 2.7.0
+
+- On macOS, `saveFile()` limits the save panel to `DarwinOptions.saveExtensions`, and `DarwinOptions.acceptLabel` sets its confirm button text. With `DarwinOptions.enforceSaveExtension` set to `false`, the panel keeps the name the user types instead of forcing a listed extension. iOS ignores them.
+- Updated to `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+
 ## 2.6.0
 
 - Fixed the iOS save sheet doing nothing on Save when `clearTemporaryFiles()` was called while it was open. The file being exported is now left in place until the save ends. [#2366](https://github.com/vicajilau/flutter_file_picker/issues/2366)
