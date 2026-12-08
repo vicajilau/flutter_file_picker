@@ -282,6 +282,10 @@ final class MacOSFilePickerHandler: NSObject, FlutterStreamHandler {
             if extensions.isEmpty {
                 self.applyDefaultExtension(dialog, fileName: args["fileName"] as? String ?? "")
             }
+            // With enforceExtension off, the panel keeps the extension the user typed.
+            if !extensions.isEmpty, args["enforceExtension"] as? Bool == false {
+                dialog.allowsOtherFileTypes = true
+            }
 
             self.present(dialog, viewId: (args["viewId"] as? NSNumber)?.int64Value, result: result) { response in
                 if response != .OK {
