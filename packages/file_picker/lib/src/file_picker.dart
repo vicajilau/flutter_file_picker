@@ -207,13 +207,17 @@ abstract final class FilePicker {
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
   /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. The user can pick any of
-  /// them by typing the extension, and the first one is added when none is typed. The other
-  /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
+  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it, and Linux uses it as a
+  /// filter. The other platforms ignore it. Without it, macOS accepts the extension of [fileName].
+  /// It is deprecated: on Windows and Linux use `saveExtensions` in [windowsOptions] and
+  /// [linuxOptions], which take precedence over it. macOS gets its own option in v14.0.0, so
+  /// keep passing [allowedExtensions] there until then.
   ///
-  /// When the user types another extension, both force one of the listed ones, so `Report.pdf`
-  /// is saved as `Report.pdf.jpg`. The plugin does not convert [bytes], so check the extension of
-  /// the returned [Uri] if the app writes a different format for each one.
+  /// On macOS and Windows, [allowedExtensions] and `saveExtensions` both filter the dialog and
+  /// force one of the listed extensions onto the name, so `Report.pdf` is saved as
+  /// `Report.pdf.jpg`. The plugin does not convert [bytes], so check the extension of the
+  /// returned [Uri] if the app writes a different format for each one. Set
+  /// `enforceSaveExtension` to `false` in [windowsOptions] to only filter.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
@@ -246,6 +250,11 @@ abstract final class FilePicker {
       'This parameter will be removed in file_picker v14.0.0.',
     )
     FileType type = FileType.any,
+    @Deprecated(
+      'Use saveExtensions in WindowsOptions and LinuxOptions instead. '
+      'macOS gets its own option in file_picker v14.0.0, together with '
+      'darwinOptions. This parameter will be removed in v14.0.0.',
+    )
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileSaving,
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -274,6 +283,7 @@ abstract final class FilePicker {
       mimeType: mimeType,
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
+      // ignore: deprecated_member_use
       allowedExtensions: allowedExtensions,
       onFileSaving: onFileSaving,
       windowsOptions: windowsOptions,

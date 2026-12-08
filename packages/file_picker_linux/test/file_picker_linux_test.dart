@@ -90,6 +90,15 @@ void main() {
       );
     });
 
+    test('keeps saveExtensions from a plain LinuxOptions', () {
+      expect(
+        FilePickerLinux.resolveOptions(
+          const LinuxOptions(saveExtensions: ['jpg', 'png']),
+        ).saveExtensions,
+        equals(['jpg', 'png']),
+      );
+    });
+
     test('defaults are preserved for a plain LinuxOptions', () {
       final resolved = FilePickerLinux.resolveOptions(const LinuxOptions());
 

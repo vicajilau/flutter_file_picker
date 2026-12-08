@@ -1,3 +1,7 @@
+## 4.5.0
+
+- Added `WindowsOptions.saveExtensions` and `WindowsOptions.enforceSaveExtension`, and `LinuxOptions.saveExtensions`. They replace the `allowedExtensions` parameter of `saveFile()`, which is deprecated and will be removed in 5.0.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+
 ## 4.4.0
 
 - Added `WindowsOptions.addToRecent`, `false` by default. It sets whether the picked files and folders are added to the Windows recent documents list.
