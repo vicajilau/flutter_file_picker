@@ -45,8 +45,6 @@ class MockFilePickerPlatform extends FilePickerPlatform
     with MockPlatformInterfaceMixin {
   DarwinOptions? lastDarwinOptions;
 
-  List<String>? lastAllowedExtensions;
-
   PickDirectoryCall? lastPickDirectory;
 
   @override
@@ -130,7 +128,6 @@ class MockFilePickerPlatform extends FilePickerPlatform
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -138,7 +135,6 @@ class MockFilePickerPlatform extends FilePickerPlatform
     WebOptions webOptions = const WebOptions(),
   }) async {
     lastDarwinOptions = darwinOptions;
-    lastAllowedExtensions = allowedExtensions;
     return null;
   }
 }
@@ -156,19 +152,6 @@ void main() {
       expect(files.first.path, testFilePath);
     },
   );
-
-  test('saveFile forwards allowedExtensions to the platform', () async {
-    final mockPlatform = MockFilePickerPlatform();
-    FilePickerPlatform.instance = mockPlatform;
-
-    await FilePicker.saveFile(
-      fileName: 'a.jpg',
-      bytes: Uint8List.fromList([1]),
-      allowedExtensions: ['jpg', 'png'],
-    );
-
-    expect(mockPlatform.lastAllowedExtensions, ['jpg', 'png']);
-  });
 
   test('saveFile forwards the save extensions of the Darwin options', () async {
     final mockPlatform = MockFilePickerPlatform();

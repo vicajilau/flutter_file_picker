@@ -151,7 +151,6 @@ class FilePickerLinux extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -159,7 +158,7 @@ class FilePickerLinux extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     final options = resolveOptions(linuxOptions);
-    final extensions = options.saveExtensions ?? allowedExtensions;
+    final extensions = options.saveExtensions;
 
     final replyPath = await xdpChooser.callSaveFile(
       formatParentWindow(options.parentWindow),
