@@ -1,3 +1,8 @@
+## 2.4.4
+
+- On macOS, `saveFile()` limits the save panel to `DarwinOptions.saveExtensions`, and `DarwinOptions.acceptLabel` sets its confirm button text. With `DarwinOptions.enforceSaveExtension` set to `false`, the panel keeps the name the user types instead of forcing a listed extension. iOS ignores them. This is a backport for Flutter 3.38 to 3.40, since 2.7.0 and newer require Flutter 3.41. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
+- Updated to `file_picker_platform_interface` 4.5.0.
+
 ## 2.4.3
 
 - `saveFile()` limits the macOS save panel to `allowedExtensions` again, and the panel forces one of them. iOS ignores it. This is a backport for Flutter 3.38 to 3.40, since 2.5.0 and newer require Flutter 3.41. [#2369](https://github.com/vicajilau/flutter_file_picker/issues/2369)

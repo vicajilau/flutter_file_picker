@@ -255,6 +255,9 @@ final class MacOSFilePickerHandler: NSObject, FlutterStreamHandler {
             dialog.canCreateDirectories = true
             dialog.isExtensionHidden = true
             dialog.nameFieldStringValue = args["fileName"] as? String ?? ""
+            if let acceptLabel = args["acceptLabel"] as? String, !acceptLabel.isEmpty {
+                dialog.prompt = acceptLabel
+            }
 
             if let initialDirectory = args["initialDirectory"] as? String,
                !initialDirectory.isEmpty {
@@ -267,6 +270,10 @@ final class MacOSFilePickerHandler: NSObject, FlutterStreamHandler {
             self.applyExtensions(dialog, extensions, method: call.method)
             if extensions.isEmpty {
                 self.applyDefaultExtension(dialog, fileName: args["fileName"] as? String ?? "")
+            }
+            // With enforceExtension off, the panel keeps the extension the user typed.
+            if !extensions.isEmpty, args["enforceExtension"] as? Bool == false {
+                dialog.allowsOtherFileTypes = true
             }
 
             self.present(dialog, viewId: (args["viewId"] as? NSNumber)?.int64Value, result: result) { response in

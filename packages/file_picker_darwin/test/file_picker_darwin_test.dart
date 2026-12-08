@@ -459,16 +459,16 @@ void main() {
       },
     );
 
-    group('saveFile allowedExtensions', () {
+    group('saveFile extensions', () {
       late FilePickerDarwin picker;
-      late List<Object?> received;
+      late List<Map<Object?, Object?>> received;
 
       setUp(() {
         picker = FilePickerDarwin();
         received = [];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(picker.methodChannel, (call) async {
-              received.add((call.arguments as Map)['allowedExtensions']);
+              received.add(call.arguments as Map<Object?, Object?>);
               return null;
             });
       });
@@ -479,33 +479,74 @@ void main() {
             .setMockMethodCallHandler(picker.methodChannel, null);
       });
 
-      Future<void> saveFile({List<String>? allowedExtensions}) {
+      Future<void> saveFile({
+        List<String>? allowedExtensions,
+        DarwinOptions options = const DarwinOptions(),
+      }) {
         return picker.saveFile(
           fileName: 'photo.jpg',
           bytes: Uint8List.fromList([1]),
           mimeType: 'image/jpeg',
+          // ignore: deprecated_member_use
           allowedExtensions: allowedExtensions,
+          darwinOptions: options,
         );
       }
 
-      test('are sent on macOS', () async {
+      test('allowedExtensions are sent on macOS, and enforced', () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
 
         await saveFile(allowedExtensions: ['jpg', 'png']);
         await saveFile();
 
-        expect(received, [
-          ['jpg', 'png'],
-          null,
-        ]);
+        expect(received[0]['allowedExtensions'], ['jpg', 'png']);
+        expect(received[0]['enforceExtension'], isTrue);
+        expect(received[1].containsKey('allowedExtensions'), isFalse);
+        expect(received[1].containsKey('enforceExtension'), isFalse);
+      });
+
+      test('saveExtensions take precedence over allowedExtensions', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
+        await saveFile(
+          allowedExtensions: ['pdf'],
+          options: const DarwinOptions(saveExtensions: ['jpg', 'png']),
+        );
+
+        expect(received.single['allowedExtensions'], ['jpg', 'png']);
+      });
+
+      test('are not enforced when enforceSaveExtension is false', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
+        await saveFile(
+          options: const DarwinOptions(
+            saveExtensions: ['jpg', 'png'],
+            enforceSaveExtension: false,
+          ),
+        );
+
+        expect(received.single['enforceExtension'], isFalse);
+      });
+
+      test('the accept label is sent', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
+        await saveFile(options: const DarwinOptions(acceptLabel: 'Export'));
+
+        expect(received.single['acceptLabel'], 'Export');
       });
 
       test('are not sent on iOS', () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
 
-        await saveFile(allowedExtensions: ['jpg', 'png']);
+        await saveFile(
+          allowedExtensions: ['jpg', 'png'],
+          options: const DarwinOptions(saveExtensions: ['jpg', 'png']),
+        );
 
-        expect(received, [null]);
+        expect(received.single.containsKey('allowedExtensions'), isFalse);
+        expect(received.single.containsKey('enforceExtension'), isFalse);
       });
     });
   });
