@@ -123,18 +123,20 @@ class FilePickerWindows extends FilePickerPlatform {
     final resolved = _resolveWindowsOptions(windowsOptions);
 
     final fileNames =
-        await compute(
-          _callPickFiles,
-          OpenSaveFileArgs(
-            dialogTitle: dialogTitle,
-            initialDirectory: initialDirectory,
-            type: type,
-            allowedExtensions: allowedExtensions,
-            allowMultiple: allowMultiple,
-            lockParentWindow: resolved.lockParentWindow,
-            parentWindowHandle: resolved.parentWindowHandle,
-            acceptLabel: resolved.acceptLabel,
-            addToRecent: resolved.addToRecent,
+        await _guard(
+          () => compute(
+            _callPickFiles,
+            OpenSaveFileArgs(
+              dialogTitle: dialogTitle,
+              initialDirectory: initialDirectory,
+              type: type,
+              allowedExtensions: allowedExtensions,
+              allowMultiple: allowMultiple,
+              lockParentWindow: resolved.lockParentWindow,
+              parentWindowHandle: resolved.parentWindowHandle,
+              acceptLabel: resolved.acceptLabel,
+              addToRecent: resolved.addToRecent,
+            ),
           ),
         ) ??
         <String>[];
@@ -157,14 +159,35 @@ class FilePickerWindows extends FilePickerPlatform {
   }) async {
     final resolved = _resolveWindowsOptions(windowsOptions);
 
-    return compute(_getDirectoryPathIsolate, {
-      'dialogTitle': dialogTitle,
-      'initialDirectory': initialDirectory,
-      'lockParentWindow': resolved.lockParentWindow,
-      'parentWindowHandle': resolved.parentWindowHandle,
-      'acceptLabel': resolved.acceptLabel,
-      'addToRecent': resolved.addToRecent,
-    });
+    return _guard(
+      () => compute(_getDirectoryPathIsolate, {
+        'dialogTitle': dialogTitle,
+        'initialDirectory': initialDirectory,
+        'lockParentWindow': resolved.lockParentWindow,
+        'parentWindowHandle': resolved.parentWindowHandle,
+        'acceptLabel': resolved.acceptLabel,
+        'addToRecent': resolved.addToRecent,
+      }),
+    );
+  }
+
+  /// Runs [action], and throws a [FilePickerException] in place of the
+  /// [WindowsException] a dialog call ends with.
+  static Future<T> _guard<T>(
+    Future<T> Function() action, {
+    bool isSave = false,
+  }) async {
+    try {
+      return await action();
+    } on WindowsException catch (e) {
+      throw FilePickerException(
+        errorCode: isSave
+            ? FilePickerErrorCode.saveFailed
+            : FilePickerErrorCode.loadFailed,
+        message: e.toString(),
+        details: e.hr.code,
+      );
+    }
   }
 
   /// Runs [IFileOpenDialog] inside a separate isolate to prompt for a directory path.
@@ -259,21 +282,26 @@ class FilePickerWindows extends FilePickerPlatform {
     final resolved = _resolveWindowsOptions(windowsOptions);
     final extensions = resolved.saveExtensions ?? allowedExtensions;
 
-    final savedFilePath = await compute(
-      _callSaveFile,
-      OpenSaveFileArgs(
-        defaultFileName: fileName,
-        dialogTitle: dialogTitle,
-        initialDirectory: initialDirectory,
-        type: extensions?.isNotEmpty ?? false ? FileType.custom : FileType.any,
-        allowedExtensions: extensions,
-        enforceSaveExtension: resolved.enforceSaveExtension,
-        lockParentWindow: resolved.lockParentWindow,
-        confirmOverwrite: true,
-        parentWindowHandle: resolved.parentWindowHandle,
-        acceptLabel: resolved.acceptLabel,
-        addToRecent: resolved.addToRecent,
+    final savedFilePath = await _guard(
+      () => compute(
+        _callSaveFile,
+        OpenSaveFileArgs(
+          defaultFileName: fileName,
+          dialogTitle: dialogTitle,
+          initialDirectory: initialDirectory,
+          type: extensions?.isNotEmpty ?? false
+              ? FileType.custom
+              : FileType.any,
+          allowedExtensions: extensions,
+          enforceSaveExtension: resolved.enforceSaveExtension,
+          lockParentWindow: resolved.lockParentWindow,
+          confirmOverwrite: true,
+          parentWindowHandle: resolved.parentWindowHandle,
+          acceptLabel: resolved.acceptLabel,
+          addToRecent: resolved.addToRecent,
+        ),
       ),
+      isSave: true,
     );
     if (savedFilePath != null) {
       final file = File(savedFilePath);

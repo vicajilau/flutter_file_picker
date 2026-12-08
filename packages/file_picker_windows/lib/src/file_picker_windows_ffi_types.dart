@@ -1,4 +1,5 @@
 import 'dart:ffi';
+
 import 'package:ffi/ffi.dart';
 
 /// Function from Win32 API to display a dialog box that enables the user to select a Shell folder.
