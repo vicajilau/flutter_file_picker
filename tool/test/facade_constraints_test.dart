@@ -148,7 +148,7 @@ dev_dependencies:
       '2.7.0': '^4.5.0',
     };
 
-    test('reproduces issue 2381', () {
+    test('lists the versions above a backport that predate the interface', () {
       // The facade asked for the interface at ^4.5.0 while allowing
       // file_picker_darwin ^2.4.4, whose lower bound is the backport.
       expect(
