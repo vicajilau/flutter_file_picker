@@ -1,6 +1,6 @@
 ## 13.6.1
 
-- Requires `file_picker_darwin` 2.7.0. 2.5.0 to 2.6.0 do not compile against `file_picker_platform_interface` 4.5.0, so an app locked to one of them stopped building when it upgraded `file_picker` alone. On a Flutter older than 3.41, which 2.7.0 needs, pub keeps resolving 13.6.0 with `file_picker_darwin` 2.4.4. [#2381](https://github.com/vicajilau/flutter_file_picker/issues/2381)
+- Requires `file_picker_darwin` 2.7.0, and with it Flutter 3.41 and Dart 3.11. 2.5.0 to 2.6.0 do not compile against `file_picker_platform_interface` 4.5.0, so an app locked to one of them stopped building when it upgraded `file_picker` alone. On an older Flutter, pub keeps resolving 13.6.0 with `file_picker_darwin` 2.4.4. [#2381](https://github.com/vicajilau/flutter_file_picker/issues/2381)
 
 ## 13.6.0
 
