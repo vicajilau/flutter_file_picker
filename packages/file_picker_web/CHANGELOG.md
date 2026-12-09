@@ -1,5 +1,6 @@
 ## 5.0.0
 
+- **BREAKING CHANGE**: Removed the `allowedExtensions` parameter of `saveFile()`, deprecated in 13.x. Implementations must drop it from `saveFile()`; the extensions come from the platform options. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 - **BREAKING CHANGE**: Removed `withData`, `withReadStream` and `readSequential` from `FilePickerWebOptions`, deprecated since 4.1.0. Picked files are no longer read at pick time, use `readAsBytes()` or `readAsByteStream()`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Removed the `bytes` and `readStream` parameters of `WebPlatformFile`.
 - **BREAKING CHANGE**: `getDirectoryPath()` takes the new `darwinOptions` parameter of `file_picker_platform_interface` 5.0.0. [#1861](https://github.com/vicajilau/flutter_file_picker/issues/1861)

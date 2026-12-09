@@ -183,15 +183,11 @@ abstract final class FilePicker {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
-  /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it, and Linux uses it as a
-  /// filter. The other platforms ignore it. Without it, macOS accepts the extension of [fileName].
-  ///
-  /// On macOS and Windows, `saveExtensions` filters the dialog and, by default, forces one of the
-  /// listed extensions onto the name, so `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does
-  /// not convert [bytes], so check the extension of the returned [Uri] if the app writes a
-  /// different format for each one. Set `enforceSaveExtension` to `false` in [darwinOptions] or
-  /// [windowsOptions] to only filter.
+  /// To offer a list of file types, set `saveExtensions` in [darwinOptions], [windowsOptions] or
+  /// [linuxOptions]. On macOS and Windows it also forces one of the listed extensions onto the
+  /// name by default, so `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does not convert
+  /// [bytes], so check the extension of the returned [Uri] if the app writes a different format
+  /// for each one. Set `enforceSaveExtension` to `false` to only filter.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
@@ -219,11 +215,6 @@ abstract final class FilePicker {
     String mimeType = 'application/octet-stream',
     String? dialogTitle,
     String? initialDirectory,
-    @Deprecated(
-      'Use saveExtensions in DarwinOptions, WindowsOptions and LinuxOptions instead. '
-      'This parameter will be removed in v14.0.0.',
-    )
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -236,8 +227,6 @@ abstract final class FilePicker {
       mimeType: mimeType,
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
-      // ignore: deprecated_member_use
-      allowedExtensions: allowedExtensions,
       onFileSaving: onFileSaving,
       darwinOptions: darwinOptions,
       windowsOptions: windowsOptions,

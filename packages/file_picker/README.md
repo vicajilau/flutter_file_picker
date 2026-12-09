@@ -141,6 +141,22 @@ The iOS and macOS native implementations live under the shared Darwin source tre
 
    * On Android, Linux and Windows it only picked files. Use `pickFiles()` there, and read `path` from each result.
 
+9. **`saveFile()` No Longer Takes `allowedExtensions`**:
+   * Set `saveExtensions` in the platform options instead.
+
+     ```dart
+     // v13
+     await FilePicker.saveFile(fileName: 'report.pdf', allowedExtensions: ['pdf']);
+
+     // v14
+     await FilePicker.saveFile(
+       fileName: 'report.pdf',
+       darwinOptions: DarwinOptions(saveExtensions: ['pdf']),
+       windowsOptions: WindowsOptions(saveExtensions: ['pdf']),
+       linuxOptions: LinuxOptions(saveExtensions: ['pdf']),
+     );
+     ```
+
 ## Migrating to v13
 
 1. **`PlatformFile.length()` Returns `Future<int?>`**:

@@ -567,41 +567,27 @@ void main() {
             .setMockMethodCallHandler(picker.methodChannel, null);
       });
 
-      Future<void> saveFile({
-        List<String>? allowedExtensions,
-        DarwinOptions options = const DarwinOptions(),
-      }) {
+      Future<void> saveFile({DarwinOptions options = const DarwinOptions()}) {
         return picker.saveFile(
           fileName: 'photo.jpg',
           bytes: Uint8List.fromList([1]),
           mimeType: 'image/jpeg',
-          // ignore: deprecated_member_use
-          allowedExtensions: allowedExtensions,
           darwinOptions: options,
         );
       }
 
-      test('allowedExtensions are sent on macOS, and enforced', () async {
+      test('saveExtensions are sent on macOS, and enforced', () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
 
-        await saveFile(allowedExtensions: ['jpg', 'png']);
+        await saveFile(
+          options: const DarwinOptions(saveExtensions: ['jpg', 'png']),
+        );
         await saveFile();
 
         expect(received[0]['allowedExtensions'], ['jpg', 'png']);
         expect(received[0]['enforceExtension'], isTrue);
         expect(received[1].containsKey('allowedExtensions'), isFalse);
         expect(received[1].containsKey('enforceExtension'), isFalse);
-      });
-
-      test('saveExtensions take precedence over allowedExtensions', () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-
-        await saveFile(
-          allowedExtensions: ['pdf'],
-          options: const DarwinOptions(saveExtensions: ['jpg', 'png']),
-        );
-
-        expect(received.single['allowedExtensions'], ['jpg', 'png']);
       });
 
       test('are not enforced when enforceSaveExtension is false', () async {
@@ -629,7 +615,6 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
 
         await saveFile(
-          allowedExtensions: ['jpg', 'png'],
           options: const DarwinOptions(saveExtensions: ['jpg', 'png']),
         );
 

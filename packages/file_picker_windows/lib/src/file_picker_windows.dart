@@ -249,7 +249,6 @@ class FilePickerWindows extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const FilePickerWindowsOptions(),
@@ -257,7 +256,7 @@ class FilePickerWindows extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     final resolved = _resolveWindowsOptions(windowsOptions);
-    final extensions = resolved.saveExtensions ?? allowedExtensions;
+    final extensions = resolved.saveExtensions;
 
     final savedFilePath = await compute(
       _callSaveFile,
