@@ -15,16 +15,20 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// The property checked here is the one that holds regardless of release
 /// order, including the staged flow where the interface is published on its
-/// own before the implementations catch up: for every implementation, the
-/// facade's lower bound must be at least the first published version of that
-/// implementation built against the interface the facade requires.
+/// own before the implementations catch up: once an implementation has a
+/// published version built against the interface the facade requires, every
+/// published version of it that the facade allows must be built against that
+/// interface too. The facade's lower bound alone does not settle this, since a
+/// backport released after newer versions can be built against the interface
+/// while the versions above it are not. That is what
+/// https://github.com/vicajilau/flutter_file_picker/issues/2381 was.
 const String interfacePackage = 'file_picker_platform_interface';
 
 /// Backports that are published with a wider interface range than the facade
 /// requires, and compile against the interface the facade does require. The
 /// facade may keep allowing them, otherwise apps on an older Flutter could not
 /// resolve it.
-const Map<String, String> backports = {'file_picker_darwin': '2.4.3'};
+const Map<String, String> backports = {};
 
 void main() {
   group('constraint arithmetic', () {
@@ -33,6 +37,19 @@ void main() {
       expect(lowerBound('>=1.0.3 <2.0.0'), '1.0.3');
       expect(lowerBound('1.0.3'), '1.0.3');
       expect(lowerBound('any'), isNull);
+    });
+
+    test('allows reads the usual constraint shapes', () {
+      expect(allows('^2.4.4', '2.6.0'), isTrue);
+      expect(allows('^2.4.4', '2.4.3'), isFalse);
+      expect(allows('^2.4.4', '3.0.0'), isFalse);
+      expect(allows('^0.3.1', '0.3.9'), isTrue);
+      expect(allows('^0.3.1', '0.4.0'), isFalse);
+      expect(allows('>=1.0.3 <2.0.0', '1.9.0'), isTrue);
+      expect(allows('>=1.0.3 <2.0.0', '2.0.0'), isFalse);
+      expect(allows('1.0.3', '1.0.3'), isTrue);
+      expect(allows('1.0.3', '1.0.4'), isFalse);
+      expect(allows('any', '9.9.9'), isTrue);
     });
 
     test('compareVersions orders by major, minor and patch', () {
@@ -116,6 +133,53 @@ dev_dependencies:
     });
   });
 
+  group('predatingVersions', () {
+    // What pub.dev reports for file_picker_darwin: 2.4.4 brings the 4.5.0
+    // interface to the Flutter 3.38 line after 2.5.0 to 2.6.0 were published
+    // against older interfaces, so the first version built against 4.5.0 sits
+    // below versions that do not compile against it.
+    const published = {
+      '2.4.3': '^4.2.0',
+      '2.4.4': '^4.5.0',
+      '2.5.0': '^4.2.0',
+      '2.5.1': '^4.2.0',
+      '2.5.2': '^4.2.0',
+      '2.6.0': '^4.4.0',
+      '2.7.0': '^4.5.0',
+    };
+
+    test('reproduces issue 2381', () {
+      // The facade asked for the interface at ^4.5.0 while allowing
+      // file_picker_darwin ^2.4.4, whose lower bound is the backport.
+      expect(
+        firstCompatibleVersion(
+          published: published,
+          requiredInterface: '4.5.0',
+        ),
+        '2.4.4',
+      );
+      expect(
+        predatingVersions(
+          published: published,
+          constraint: '^2.4.4',
+          requiredInterface: '4.5.0',
+        ),
+        ['2.5.0', '2.5.1', '2.5.2', '2.6.0'],
+      );
+    });
+
+    test('returns nothing for a bound past the last of them', () {
+      expect(
+        predatingVersions(
+          published: published,
+          constraint: '^2.7.0',
+          requiredInterface: '4.5.0',
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   test('facade does not allow implementations older than its interface', () async {
     final root = _repoRoot();
     final facade = File(
@@ -164,12 +228,15 @@ dev_dependencies:
       );
       if (required == null) continue; // not released against it yet
 
-      final declared = lowerBound(dependencies[name]!);
-      if (declared != null && declared == backports[name]) continue;
-      if (declared == null || compareVersions(declared, required) < 0) {
+      for (final version in predatingVersions(
+        published: published,
+        constraint: dependencies[name]!,
+        requiredInterface: requiredInterface,
+      )) {
+        if (version == backports[name]) continue;
         problems.add(
-          '$name: facade allows >=$declared, but the first version built '
-          'against $interfacePackage >=$requiredInterface is $required',
+          '$name: facade allows $version, which was built against '
+          '$interfacePackage ${published[version]}, not >=$requiredInterface',
         );
       }
     }
@@ -211,6 +278,25 @@ String? lowerBound(String constraint) {
       RegExp(r'^([0-9]\S*)$').firstMatch(trimmed)?.group(1);
 }
 
+/// Whether [version] satisfies [constraint], for the shapes [lowerBound]
+/// reads. A caret allows up to the next breaking version, as pub's does: the
+/// next major from 1.0.0 on, the next minor below it.
+bool allows(String constraint, String version) {
+  final lower = lowerBound(constraint);
+  if (lower == null) return true;
+  final trimmed = constraint.trim().replaceAll(RegExp('^["\']|["\']\$'), '');
+  if (trimmed == lower) return compareVersions(version, lower) == 0;
+  if (compareVersions(version, lower) < 0) return false;
+  final String? upper;
+  if (trimmed.startsWith('^')) {
+    final parts = lower.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    upper = parts[0] > 0 ? '${parts[0] + 1}.0.0' : '0.${parts[1] + 1}.0';
+  } else {
+    upper = RegExp(r'<\s*([0-9]\S*)').firstMatch(trimmed)?.group(1);
+  }
+  return upper == null || compareVersions(version, upper) < 0;
+}
+
 /// Compares two versions, ignoring build metadata and pre-release suffixes.
 int compareVersions(String a, String b) {
   List<int> parts(String v) => v
@@ -249,6 +335,25 @@ String? firstCompatibleVersion({
           .toList()
         ..sort(compareVersions);
   return compatible.isEmpty ? null : compatible.first;
+}
+
+/// The published versions [constraint] allows whose interface constraint is
+/// below [requiredInterface], in version order. [published] maps a version to
+/// the constraint it declares on the platform interface.
+List<String> predatingVersions({
+  required Map<String, String> published,
+  required String constraint,
+  required String requiredInterface,
+}) {
+  return published.entries
+      .where((e) {
+        final bound = lowerBound(e.value);
+        return allows(constraint, e.key) &&
+            (bound == null || compareVersions(bound, requiredInterface) < 0);
+      })
+      .map((e) => e.key)
+      .toList()
+    ..sort(compareVersions);
 }
 
 Directory _repoRoot() {
