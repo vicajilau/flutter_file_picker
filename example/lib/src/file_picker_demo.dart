@@ -44,6 +44,7 @@ class _FilePickerDemoState extends State<FilePickerDemo> {
   bool _orderedSelection = true;
   bool _copyMedia = true;
   bool _saveWithDialog = false;
+  bool _enforceSaveExtension = true;
   bool _safPersist = false;
   bool _safReadWrite = false;
   String? _streamingProgressText;
@@ -61,6 +62,9 @@ class _FilePickerDemoState extends State<FilePickerDemo> {
   bool get _isIOS => _isPlatform(TargetPlatform.iOS);
   bool get _canLockParentWindow =>
       _isPlatform(TargetPlatform.windows) || _isPlatform(TargetPlatform.linux);
+  // Only the macOS and Windows save dialogs can force an extension.
+  bool get _canEnforceSaveExtension =>
+      _isPlatform(TargetPlatform.windows) || _isPlatform(TargetPlatform.macOS);
   bool get _supportsAcceptLabel =>
       _canLockParentWindow || _isPlatform(TargetPlatform.macOS);
 
@@ -388,10 +392,12 @@ class _FilePickerDemoState extends State<FilePickerDemo> {
         initialDirectory: _initialDirectoryController.text,
         darwinOptions: DarwinOptions(
           saveExtensions: _allowedExtensionsFromInput(),
+          enforceSaveExtension: _enforceSaveExtension,
         ),
         windowsOptions: WindowsOptions(
           lockParentWindow: _lockParentWindow,
           saveExtensions: _allowedExtensionsFromInput(),
+          enforceSaveExtension: _enforceSaveExtension,
         ),
         linuxOptions: LinuxOptions(
           lockParentWindow: _lockParentWindow,
@@ -689,6 +695,22 @@ class _FilePickerDemoState extends State<FilePickerDemo> {
             title: const Text('Lock parent window', textAlign: TextAlign.left),
             onChanged: (value) => setState(() => _lockParentWindow = value),
             value: _lockParentWindow,
+          ),
+        ),
+      if (_canEnforceSaveExtension)
+        SizedBox(
+          width: 400.0,
+          child: SwitchListTile.adaptive(
+            title: const Text(
+              'Enforce save extension',
+              textAlign: TextAlign.left,
+            ),
+            subtitle: const Text(
+              'Adds an allowed extension to the saved name',
+              textAlign: TextAlign.left,
+            ),
+            onChanged: (value) => setState(() => _enforceSaveExtension = value),
+            value: _enforceSaveExtension,
           ),
         ),
       ConstrainedBox(
