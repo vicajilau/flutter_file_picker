@@ -219,6 +219,10 @@ Sets the confirm button text of the file dialog. Supported on Windows
 four), and macOS (`pickFile()`/`pickFiles()` only). Has no effect on iOS,
 Android, or Web.
 
+#### Saving large files
+
+`saveFileFromStream()` writes a `Stream<Uint8List>` chunk by chunk. It is supported on Android, Windows, Linux and macOS, so check `supportsSaveFileFromStream` first. If the save fails, a new file is removed where the platform allows it and a file the user chose to replace is kept. Replacing a file needs free space for a temporary copy.
+
 #### Save dialog on the web
 
 By default `saveFile()` downloads the file on the web, which most browsers

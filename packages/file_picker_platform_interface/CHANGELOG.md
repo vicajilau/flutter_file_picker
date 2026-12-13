@@ -1,3 +1,7 @@
+## 4.5.1
+
+- Documented what happens to a new and to a replaced file when `saveFileFromStream()` fails. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+
 ## 4.5.0
 
 - Added a `darwinOptions` parameter to `saveFile()` and `saveFileFromStream()`. Implementations must add it to their overrides. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
