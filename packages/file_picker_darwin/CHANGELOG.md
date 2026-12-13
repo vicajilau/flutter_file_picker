@@ -1,3 +1,7 @@
+## 2.7.1
+
+- Fixed macOS pickers graying out packages, such as `.rtfd`, `.fcpbundle` or `.app` bundles, whose extension is in `allowedExtensions`. The panel now also accepts the package types declared for each extension. [#2389](https://github.com/vicajilau/flutter_file_picker/issues/2389)
+
 ## 2.7.0
 
 - On macOS, `saveFile()` limits the save panel to `DarwinOptions.saveExtensions`, and `DarwinOptions.acceptLabel` sets its confirm button text. With `DarwinOptions.enforceSaveExtension` set to `false`, the panel keeps the name the user types instead of forcing a listed extension. iOS ignores them.
