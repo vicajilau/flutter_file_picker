@@ -1,3 +1,7 @@
+## 2.8.0
+
+- Added `saveFileFromStream()` on macOS. The data is only read after a location is chosen, and a replaced file is kept if the data fails. iOS does not support it yet. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+
 ## 2.7.0
 
 - On macOS, `saveFile()` limits the save panel to `DarwinOptions.saveExtensions`, and `DarwinOptions.acceptLabel` sets its confirm button text. With `DarwinOptions.enforceSaveExtension` set to `false`, the panel keeps the name the user types instead of forcing a listed extension. iOS ignores them.

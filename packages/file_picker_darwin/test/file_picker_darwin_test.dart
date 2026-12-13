@@ -427,6 +427,79 @@ void main() {
       expect(await targetFile.readAsBytes(), equals(bytes));
     });
 
+    group('saveFileFromStream', () {
+      late FilePickerDarwin picker;
+
+      setUp(() => picker = FilePickerDarwin());
+
+      void answerDialog(String? path) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(picker.methodChannel, (call) async {
+              expect(call.method, 'save');
+              expect(
+                (call.arguments as Map<Object?, Object?>).containsKey('bytes'),
+                isFalse,
+              );
+              return path;
+            });
+      }
+
+      void useTargetPlatform(TargetPlatform platform) {
+        final previous = debugDefaultTargetPlatformOverride;
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = previous);
+      }
+
+      test('writes the data to the chosen file on macOS', () async {
+        useTargetPlatform(TargetPlatform.macOS);
+        final directory = await Directory.systemTemp.createTemp('save_stream');
+        addTearDown(() => directory.delete(recursive: true));
+        final target = File.fromUri(directory.uri.resolve('a.txt'));
+        answerDialog(target.path);
+
+        final uri = await picker.saveFileFromStream(
+          fileName: 'a.txt',
+          data: Stream.value(Uint8List.fromList([1, 2, 3])),
+          mimeType: 'text/plain',
+        );
+
+        expect(uri, Uri.file(target.path));
+        expect(await target.readAsBytes(), [1, 2, 3]);
+      });
+
+      test('a canceled dialog never reads the data', () async {
+        useTargetPlatform(TargetPlatform.macOS);
+        answerDialog(null);
+        var read = false;
+        Stream<Uint8List> data() async* {
+          read = true;
+        }
+
+        final uri = await picker.saveFileFromStream(
+          fileName: 'a.txt',
+          data: data(),
+          mimeType: 'text/plain',
+        );
+
+        expect(uri, isNull);
+        expect(read, isFalse);
+      });
+
+      test('is not supported on iOS', () async {
+        useTargetPlatform(TargetPlatform.iOS);
+
+        expect(picker.supportsSaveFileFromStream, isFalse);
+        await expectLater(
+          picker.saveFileFromStream(
+            fileName: 'a.txt',
+            data: const Stream.empty(),
+            mimeType: 'text/plain',
+          ),
+          throwsUnsupportedError,
+        );
+      });
+    });
+
     test('pickFileAndDirectoryPaths calls the native combined picker and '
         'returns its paths', () async {
       final picker = FilePickerDarwin();
