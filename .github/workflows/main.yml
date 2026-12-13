@@ -29,6 +29,10 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          # A file matches when it is in one of the paths of a filter and no
+          # negated pattern matches it, so a change to the docs alone does not
+          # build any platform.
+          predicate-quantifier: some-with-excludes
           filters: |
             shared: &shared
               - 'packages/file_picker/**'
@@ -36,6 +40,7 @@ jobs:
               - 'example/**'
               - 'pubspec.yaml'
               - '.github/workflows/**'
+              - '!**/*.md'
             android:
               - *shared
               - 'packages/file_picker_android/**'
