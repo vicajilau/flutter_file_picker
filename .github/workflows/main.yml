@@ -326,6 +326,11 @@ jobs:
     name: Build Windows (example app)
     steps:
       - uses: actions/checkout@v7
+      # The windows-2025-vs2026 image 20261207 no longer has unzip on the PATH,
+      # which flutter-action needs to unpack the SDK. Remove this step once
+      # https://github.com/actions/runner-images/issues/15504 is fixed.
+      - name: Install unzip
+        run: choco install unzip -y
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
