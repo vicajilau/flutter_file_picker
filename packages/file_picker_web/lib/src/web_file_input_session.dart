@@ -19,9 +19,7 @@ typedef ProcessFilesCallback =
 /// Encapsulates DOM element creation, event listening (`change` and `cancel`),
 /// and conversion of selected files.
 ///
-/// The end of a pick is only taken from these two events of the input. Guessing
-/// a cancellation from the window regaining focus needs a delay, and a browser
-/// that delivers `change` later than that loses the selection.
+/// Don't guess a cancellation from the window focus: `change` can come late.
 @internal
 class WebFileInputSession {
   /// Creates a new [WebFileInputSession] instance.
