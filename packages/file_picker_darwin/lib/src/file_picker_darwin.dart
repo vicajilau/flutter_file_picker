@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'darwin_platform_file.dart';
+import 'stream_file_writer.dart';
 
 /// An implementation of [FilePickerPlatform] for Apple platforms (iOS and macOS).
 class FilePickerDarwin extends FilePickerPlatform {
@@ -248,6 +249,74 @@ class FilePickerDarwin extends FilePickerPlatform {
     await methodChannel.invokeMethod<void>('skipEntitlementsChecks');
   }
 
+  /// Calls the native save dialog. iOS exports the file itself, so it takes
+  /// the [bytes]. macOS only returns the chosen path.
+  Future<String?> _showSaveDialog({
+    required String fileName,
+    required String mimeType,
+    String? initialDirectory,
+    List<String>? allowedExtensions,
+    required DarwinOptions darwinOptions,
+    Uint8List? bytes,
+  }) {
+    // Only the macOS panel can limit the file types.
+    final List<String>? extensions =
+        defaultTargetPlatform == TargetPlatform.macOS
+        ? darwinOptions.saveExtensions ?? allowedExtensions
+        : null;
+    return methodChannel.invokeMethod<String>("save", {
+      'viewId': ?viewId,
+      "fileName": fileName,
+      "fileType": mimeType,
+      "initialDirectory": initialDirectory,
+      "acceptLabel": darwinOptions.acceptLabel,
+      if (extensions != null) ...{
+        "allowedExtensions": extensions,
+        "enforceExtension": darwinOptions.enforceSaveExtension,
+      },
+      "bytes": ?bytes,
+    });
+  }
+
+  /// Only macOS can write a file from a stream for now.
+  @override
+  bool get supportsSaveFileFromStream =>
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  @override
+  Future<Uri?> saveFileFromStream({
+    required String fileName,
+    required Stream<Uint8List> data,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    if (!supportsSaveFileFromStream) {
+      throw UnsupportedError(
+        'saveFileFromStream() is not supported on this platform.',
+      );
+    }
+    onFileSaving?.call(FilePickerStatus.picking);
+    try {
+      final path = await _showSaveDialog(
+        fileName: fileName,
+        mimeType: mimeType,
+        initialDirectory: initialDirectory,
+        darwinOptions: darwinOptions,
+      );
+      if (path == null) return null;
+      await writeStreamToFile(File(path), data);
+      return Uri.file(path);
+    } finally {
+      onFileSaving?.call(FilePickerStatus.done);
+    }
+  }
+
   @override
   Future<Uri?> saveFile({
     required String fileName,
@@ -286,24 +355,13 @@ class FilePickerDarwin extends FilePickerPlatform {
         );
       }
 
-      // Only the macOS panel can limit the file types.
-      final List<String>? extensions = isMacOS
-          ? darwinOptions.saveExtensions ?? allowedExtensions
-          : null;
-      final String? savedPath = await methodChannel.invokeMethod<String>(
-        "save",
-        {
-          'viewId': ?viewId,
-          "fileName": fileName,
-          "fileType": mimeType,
-          "initialDirectory": initialDirectory,
-          "acceptLabel": darwinOptions.acceptLabel,
-          if (extensions != null) ...{
-            "allowedExtensions": extensions,
-            "enforceExtension": darwinOptions.enforceSaveExtension,
-          },
-          if (!isMacOS) "bytes": bytes,
-        },
+      final String? savedPath = await _showSaveDialog(
+        fileName: fileName,
+        mimeType: mimeType,
+        initialDirectory: initialDirectory,
+        allowedExtensions: allowedExtensions,
+        darwinOptions: darwinOptions,
+        bytes: isMacOS ? null : bytes,
       );
 
       if (savedPath != null && isMacOS) {
