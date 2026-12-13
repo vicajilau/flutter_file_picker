@@ -7,6 +7,7 @@ void main() {
     expect(options.withData, isFalse);
     expect(options.withReadStream, isTrue);
     expect(options.readSequential, isFalse);
+    // ignore: deprecated_member_use_from_same_package
     expect(options.cancelUploadOnWindowBlur, isTrue);
   });
 }
