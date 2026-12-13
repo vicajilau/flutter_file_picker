@@ -1,5 +1,7 @@
 package com.mr.flutter.plugin.filepicker
 
+import java.io.FileOutputStream
+import java.io.File
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -101,19 +103,32 @@ class FilePickerDelegate(
     }
 
     /**
-     * Opens the document the user picked and answers with the id Dart sends its
-     * chunks to. The document is closed by `closeSaveStream` or `abortSaveStream`.
+     * Starts a save to the document the user picked and answers with the id
+     * Dart sends its chunks to, see [SaveStreamSession]. The save ends with
+     * `closeSaveStream` or `abortSaveStream`.
      */
     private fun openSaveStream(uri: Uri) {
         val fileName = saveFileName
         val mimeType = saveMimeType
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val stream = activity.applicationContext.contentResolver.openOutputStream(uri)
-                    ?: throw java.io.IOException(
-                        "Document provider did not return a writable output stream."
-                    )
-                val id = SaveStreams.open(SaveStreamSession(stream, uri, fileName, mimeType))
+                val context = activity.applicationContext
+                // A new document is written directly. One the user chose to
+                // replace, or of unknown size, is only written at the end, so
+                // the chunks go to a temporary file first. Not in the directory
+                // clearTemporaryFiles() empties, since that may be called while
+                // a save is still receiving them.
+                val temporaryFile = if (FileUtils.getFileSize(uri, context) == 0L) {
+                    null
+                } else {
+                    val directory = File(context.cacheDir, "file_picker_save").apply { mkdirs() }
+                    File.createTempFile("save", null, directory)
+                }
+                val stream = temporaryFile?.let { FileOutputStream(it) }
+                    ?: DocumentStream.open(context.contentResolver, uri)
+                val id = SaveStreams.open(
+                    SaveStreamSession(stream, temporaryFile, uri, fileName, mimeType)
+                )
                 Handler(Looper.getMainLooper()).post { finishWithSuccess(id) }
             } catch (e: Exception) {
                 Log.e(TAG, "Error while opening the file to save", e)
