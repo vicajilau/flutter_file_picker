@@ -1,3 +1,7 @@
+## 13.6.3
+
+- Requires `android_file_picker` 2.4.1, which fixes saving over an existing file leaving old content behind or deleting it. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)
+
 ## 13.6.2
 
 - Requires `file_picker_web` 4.4.0, which fixes a picked file being lost on the web when the browser delivered it late. [#2359](https://github.com/vicajilau/flutter_file_picker/issues/2359)
