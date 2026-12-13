@@ -1,3 +1,8 @@
+## 2.4.1
+
+- Fixed saving over an existing file leaving the end of its old content behind when the new content is shorter. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)
+- Fixed a failed `saveFileFromStream()` deleting the file the user chose to replace. The chunks now go to the app cache and are written to the document once all of them have arrived, so the save needs that much free space. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)
+
 ## 2.4.0
 
 - Updated to `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)

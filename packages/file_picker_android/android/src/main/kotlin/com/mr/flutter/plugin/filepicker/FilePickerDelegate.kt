@@ -1,5 +1,7 @@
 package com.mr.flutter.plugin.filepicker
 
+import java.io.FileOutputStream
+import java.io.File
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -101,19 +103,31 @@ class FilePickerDelegate(
     }
 
     /**
-     * Opens the document the user picked and answers with the id Dart sends its
-     * chunks to. The document is closed by `closeSaveStream` or `abortSaveStream`.
+     * Starts a save to the document the user picked and answers with the id
+     * Dart sends its chunks to. The document is only written by
+     * `closeSaveStream`, see [SaveStreamSession].
      */
     private fun openSaveStream(uri: Uri) {
         val fileName = saveFileName
         val mimeType = saveMimeType
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val stream = activity.applicationContext.contentResolver.openOutputStream(uri)
-                    ?: throw java.io.IOException(
-                        "Document provider did not return a writable output stream."
+                val context = activity.applicationContext
+                val isNewDocument = FileUtils.getFileSize(uri, context) == 0L
+                // Not the directory clearTemporaryFiles() empties, since that
+                // may be called while a save is still receiving chunks.
+                val directory = File(context.cacheDir, "file_picker_save").apply { mkdirs() }
+                val temporaryFile = File.createTempFile("save", null, directory)
+                val id = SaveStreams.open(
+                    SaveStreamSession(
+                        FileOutputStream(temporaryFile),
+                        temporaryFile,
+                        uri,
+                        isNewDocument,
+                        fileName,
+                        mimeType
                     )
-                val id = SaveStreams.open(SaveStreamSession(stream, uri, fileName, mimeType))
+                )
                 Handler(Looper.getMainLooper()).post { finishWithSuccess(id) }
             } catch (e: Exception) {
                 Log.e(TAG, "Error while opening the file to save", e)

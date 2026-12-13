@@ -1,18 +1,26 @@
 package com.mr.flutter.plugin.filepicker
 
 import android.net.Uri
+import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * A document being written chunk by chunk, after the user picked where to
- * save it.
+ * A save written chunk by chunk, after the user picked where to save it.
+ *
+ * The chunks go to [temporaryFile] through [stream], and the document at
+ * [target] is only opened once all of them have arrived, so a save that fails
+ * before that leaves a document the user chose to replace as it was.
+ * [isNewDocument] tells whether [target] was empty when the user picked it, so
+ * a failed save may remove it.
  */
 internal class SaveStreamSession(
     val stream: OutputStream,
+    val temporaryFile: File,
     val target: Uri,
+    val isNewDocument: Boolean,
     val fileName: String?,
     val mimeType: String?,
 )
@@ -21,7 +29,7 @@ internal class SaveStreamSession(
  * The saves that are open, keyed by an id Dart sends back with every chunk.
  *
  * The output stream stays here, and not in the activity, so a chunk written
- * after the activity was recreated still reaches the same document.
+ * after the activity was recreated still reaches the same file.
  */
 internal object SaveStreams {
     private val sessions = ConcurrentHashMap<Int, SaveStreamSession>()
@@ -38,17 +46,27 @@ internal object SaveStreams {
         session(id).stream.write(bytes)
     }
 
-    /** Flushes and closes the document, and forgets it. */
+    /**
+     * Writes everything received to the document that [openTarget] opens, and
+     * forgets the save. A save that fails here is kept, so [abort] can clean
+     * up after it.
+     */
     @Throws(IOException::class)
-    fun close(id: Int): SaveStreamSession {
-        val session = sessions.remove(id) ?: throw unknown(id)
+    fun close(id: Int, openTarget: (Uri) -> OutputStream): SaveStreamSession {
+        val session = session(id)
         session.stream.use { it.flush() }
+        openTarget(session.target).use { output ->
+            session.temporaryFile.inputStream().use { it.copyTo(output, bufferSize = 64 * 1024) }
+            output.flush()
+        }
+        sessions.remove(id)
+        session.temporaryFile.delete()
         return session
     }
 
     /**
-     * Closes the stream without flushing, for a save that failed, and returns
-     * its session. `null` if the save is already gone.
+     * Drops what was received for a save that failed, and returns its session.
+     * `null` if the save is already gone.
      */
     fun abort(id: Int): SaveStreamSession? {
         val session = sessions.remove(id) ?: return null
@@ -57,6 +75,7 @@ internal object SaveStreams {
         } catch (_: IOException) {
             // The save already failed, there is nothing left to report.
         }
+        session.temporaryFile.delete()
         return session
     }
 

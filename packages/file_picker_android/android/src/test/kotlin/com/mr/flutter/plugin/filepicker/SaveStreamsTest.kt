@@ -1,6 +1,7 @@
 package com.mr.flutter.plugin.filepicker
 
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import android.net.Uri
 import java.io.OutputStream
@@ -29,27 +30,68 @@ class SaveStreamsTest {
         }
     }
 
-    private fun open(stream: OutputStream) =
-        SaveStreams.open(SaveStreamSession(stream, mock(Uri::class.java), "a.bin", "application/octet-stream"))
+    private val temporaryFiles = mutableListOf<File>()
+
+    private fun temporaryFile() =
+        File.createTempFile("save", null).apply { deleteOnExit() }.also { temporaryFiles.add(it) }
+
+    private fun open(stream: OutputStream, file: File = temporaryFile()) = SaveStreams.open(
+        SaveStreamSession(stream, file, mock(Uri::class.java), true, "a.bin", "application/octet-stream")
+    )
+
+    private fun openOnFile(): Pair<Int, File> {
+        val file = temporaryFile()
+        return open(file.outputStream(), file) to file
+    }
+
+    private fun discard(id: Int) = SaveStreams.close(id) { ByteArrayOutputStream() }
 
     @Test
-    fun chunksAreWrittenInOrderAndTheStreamIsClosed() {
-        val stream = TrackingStream()
-        val id = open(stream)
+    fun chunksReachTheTargetInOrderWhenTheSaveIsClosed() {
+        val target = TrackingStream()
+        val (id, file) = openOnFile()
 
         SaveStreams.write(id, byteArrayOf(1, 2))
         SaveStreams.write(id, byteArrayOf(3, -1))
-        SaveStreams.close(id)
+        SaveStreams.close(id) { target }
 
-        assertArrayEquals(byteArrayOf(1, 2, 3, -1), stream.toByteArray())
-        assertTrue(stream.flushed)
-        assertTrue(stream.closed)
+        assertArrayEquals(byteArrayOf(1, 2, 3, -1), target.toByteArray())
+        assertTrue(target.flushed)
+        assertTrue(target.closed)
+        assertFalse(file.exists())
+    }
+
+    // The data loss this prevents: the document the user chose to replace must
+    // not be touched by a save that fails before all of it has arrived.
+    @Test
+    fun anAbortedSaveNeverOpensTheTarget() {
+        val (id, file) = openOnFile()
+        SaveStreams.write(id, byteArrayOf(1))
+
+        assertNotNull(SaveStreams.abort(id))
+
+        assertFalse(file.exists())
+        assertThrows(IOException::class.java) {
+            SaveStreams.close(id) { throw AssertionError("target opened") }
+        }
+    }
+
+    @Test
+    fun aSaveThatCannotOpenItsTargetCanStillBeAborted() {
+        val (id, file) = openOnFile()
+
+        assertThrows(IOException::class.java) {
+            SaveStreams.close(id) { throw IOException("provider refused") }
+        }
+
+        assertNotNull(SaveStreams.abort(id))
+        assertFalse(file.exists())
     }
 
     @Test
     fun saveKeepsTheNameAndMimeType() {
-        val id = open(TrackingStream())
-        val session = SaveStreams.close(id)
+        val (id, _) = openOnFile()
+        val session = discard(id)
         assertEquals("a.bin", session.fileName)
         assertEquals("application/octet-stream", session.mimeType)
     }
@@ -58,30 +100,29 @@ class SaveStreamsTest {
     fun savesAreIndependent() {
         val first = TrackingStream()
         val second = TrackingStream()
-        val firstId = open(first)
-        val secondId = open(second)
+        val (firstId, _) = openOnFile()
+        val (secondId, _) = openOnFile()
         assertNotEquals(firstId, secondId)
 
         SaveStreams.write(firstId, byteArrayOf(1))
         SaveStreams.write(secondId, byteArrayOf(2))
-        SaveStreams.close(firstId)
-        SaveStreams.close(secondId)
+        SaveStreams.close(firstId) { first }
+        SaveStreams.close(secondId) { second }
 
         assertArrayEquals(byteArrayOf(1), first.toByteArray())
         assertArrayEquals(byteArrayOf(2), second.toByteArray())
-        assertFalse(first.toByteArray().contentEquals(second.toByteArray()))
     }
 
     @Test
     fun unknownIdIsAnError() {
         assertThrows(IOException::class.java) { SaveStreams.write(-1, byteArrayOf(1)) }
-        assertThrows(IOException::class.java) { SaveStreams.close(-1) }
+        assertThrows(IOException::class.java) { discard(-1) }
     }
 
     @Test
     fun aClosedSaveCannotBeWrittenTo() {
-        val id = open(TrackingStream())
-        SaveStreams.close(id)
+        val (id, _) = openOnFile()
+        discard(id)
         assertThrows(IOException::class.java) { SaveStreams.write(id, byteArrayOf(1)) }
     }
 
