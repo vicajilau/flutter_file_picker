@@ -1,7 +1,7 @@
 ## 2.4.1
 
 - Fixed saving over an existing file leaving the end of its old content behind when the new content is shorter. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)
-- Fixed a failed `saveFileFromStream()` deleting the file the user chose to replace. When replacing a file, the data is now saved to a temporary copy first, and the file is only written once all of it has arrived. While saving, the device needs free space for that copy as well as for the file. New files are written directly. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)
+- Fixed a failed `saveFileFromStream()` deleting the file the user chose to replace. Replacing a file now needs extra free space for a temporary copy. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)
 
 ## 2.4.0
 
