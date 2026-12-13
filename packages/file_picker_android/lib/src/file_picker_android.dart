@@ -368,7 +368,8 @@ class FilePickerAndroid extends FilePickerPlatform {
         if (savedPath == null) return null;
         return Uri.tryParse(savedPath) ?? Uri.file(savedPath);
       } catch (_) {
-        // Drops what was sent, and the document if the dialog created it.
+        // A document the user chose to replace is kept, only one created for
+        // this save is removed.
         await methodChannel.invokeMethod<void>('abortSaveStream', {'id': id});
         rethrow;
       }
