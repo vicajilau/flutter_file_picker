@@ -10,20 +10,21 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * A save written chunk by chunk, after the user picked where to save it.
  *
- * The chunks go to [temporaryFile] through [stream], and the document at
- * [target] is only opened once all of them have arrived, so a save that fails
- * before that leaves a document the user chose to replace as it was.
- * [isNewDocument] tells whether [target] was empty when the user picked it, so
- * a failed save may remove it.
+ * For a new document [stream] is the document itself. For one the user chose
+ * to replace, [stream] is [temporaryFile], and the document at [target] is
+ * only opened once all the chunks have arrived, so a save that fails before
+ * that leaves it as it was.
  */
 internal class SaveStreamSession(
     val stream: OutputStream,
-    val temporaryFile: File,
+    val temporaryFile: File?,
     val target: Uri,
-    val isNewDocument: Boolean,
     val fileName: String?,
     val mimeType: String?,
-)
+) {
+    /** Whether the document was created for this save, so a failure may remove it. */
+    val isNewDocument: Boolean get() = temporaryFile == null
+}
 
 /**
  * The saves that are open, keyed by an id Dart sends back with every chunk.
@@ -47,25 +48,27 @@ internal object SaveStreams {
     }
 
     /**
-     * Writes everything received to the document that [openTarget] opens, and
-     * forgets the save. A save that fails here is kept, so [abort] can clean
-     * up after it.
+     * Flushes what was received, copies it to the document that [openTarget]
+     * opens if it went to a temporary file, and forgets the save. A save that
+     * fails here is kept, so [abort] can clean up after it.
      */
     @Throws(IOException::class)
     fun close(id: Int, openTarget: (Uri) -> OutputStream): SaveStreamSession {
         val session = session(id)
         session.stream.use { it.flush() }
-        openTarget(session.target).use { output ->
-            session.temporaryFile.inputStream().use { it.copyTo(output, bufferSize = 64 * 1024) }
-            output.flush()
+        session.temporaryFile?.let { file ->
+            openTarget(session.target).use { output ->
+                file.inputStream().use { it.copyTo(output, bufferSize = 64 * 1024) }
+                output.flush()
+            }
+            file.delete()
         }
         sessions.remove(id)
-        session.temporaryFile.delete()
         return session
     }
 
     /**
-     * Drops what was received for a save that failed, and returns its session.
+     * Closes a save that failed, drops its temporary file, and returns its session.
      * `null` if the save is already gone.
      */
     fun abort(id: Int): SaveStreamSession? {
@@ -75,7 +78,7 @@ internal object SaveStreams {
         } catch (_: IOException) {
             // The save already failed, there is nothing left to report.
         }
-        session.temporaryFile.delete()
+        session.temporaryFile?.delete()
         return session
     }
 

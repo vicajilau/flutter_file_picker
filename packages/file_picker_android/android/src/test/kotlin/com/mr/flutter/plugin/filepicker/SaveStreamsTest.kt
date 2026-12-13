@@ -35,8 +35,8 @@ class SaveStreamsTest {
     private fun temporaryFile() =
         File.createTempFile("save", null).apply { deleteOnExit() }.also { temporaryFiles.add(it) }
 
-    private fun open(stream: OutputStream, file: File = temporaryFile()) = SaveStreams.open(
-        SaveStreamSession(stream, file, mock(Uri::class.java), true, "a.bin", "application/octet-stream")
+    private fun open(stream: OutputStream, file: File? = null) = SaveStreams.open(
+        SaveStreamSession(stream, file, mock(Uri::class.java), "a.bin", "application/octet-stream")
     )
 
     private fun openOnFile(): Pair<Int, File> {
@@ -47,7 +47,7 @@ class SaveStreamsTest {
     private fun discard(id: Int) = SaveStreams.close(id) { ByteArrayOutputStream() }
 
     @Test
-    fun chunksReachTheTargetInOrderWhenTheSaveIsClosed() {
+    fun chunksReachAReplacedDocumentInOrderWhenTheSaveIsClosed() {
         val target = TrackingStream()
         val (id, file) = openOnFile()
 
@@ -61,6 +61,20 @@ class SaveStreamsTest {
         assertFalse(file.exists())
     }
 
+    @Test
+    fun aNewDocumentIsWrittenDirectly() {
+        val target = TrackingStream()
+        val id = open(target)
+
+        SaveStreams.write(id, byteArrayOf(1, 2))
+        assertArrayEquals(byteArrayOf(1, 2), target.toByteArray())
+        val session = SaveStreams.close(id) { throw AssertionError("opened twice") }
+
+        assertTrue(session.isNewDocument)
+        assertTrue(target.flushed)
+        assertTrue(target.closed)
+    }
+
     // The data loss this prevents: the document the user chose to replace must
     // not be touched by a save that fails before all of it has arrived.
     @Test
@@ -68,7 +82,7 @@ class SaveStreamsTest {
         val (id, file) = openOnFile()
         SaveStreams.write(id, byteArrayOf(1))
 
-        assertNotNull(SaveStreams.abort(id))
+        assertFalse(SaveStreams.abort(id)!!.isNewDocument)
 
         assertFalse(file.exists())
         assertThrows(IOException::class.java) {

@@ -104,8 +104,8 @@ class FilePickerDelegate(
 
     /**
      * Starts a save to the document the user picked and answers with the id
-     * Dart sends its chunks to. The document is only written by
-     * `closeSaveStream`, see [SaveStreamSession].
+     * Dart sends its chunks to, see [SaveStreamSession]. The save ends with
+     * `closeSaveStream` or `abortSaveStream`.
      */
     private fun openSaveStream(uri: Uri) {
         val fileName = saveFileName
@@ -113,20 +113,21 @@ class FilePickerDelegate(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val context = activity.applicationContext
-                val isNewDocument = FileUtils.getFileSize(uri, context) == 0L
-                // Not the directory clearTemporaryFiles() empties, since that
-                // may be called while a save is still receiving chunks.
-                val directory = File(context.cacheDir, "file_picker_save").apply { mkdirs() }
-                val temporaryFile = File.createTempFile("save", null, directory)
+                // A new document is written directly. One the user chose to
+                // replace, or of unknown size, is only written at the end, so
+                // the chunks go to a temporary file first. Not in the directory
+                // clearTemporaryFiles() empties, since that may be called while
+                // a save is still receiving them.
+                val temporaryFile = if (FileUtils.getFileSize(uri, context) == 0L) {
+                    null
+                } else {
+                    val directory = File(context.cacheDir, "file_picker_save").apply { mkdirs() }
+                    File.createTempFile("save", null, directory)
+                }
+                val stream = temporaryFile?.let { FileOutputStream(it) }
+                    ?: DocumentStream.open(context.contentResolver, uri)
                 val id = SaveStreams.open(
-                    SaveStreamSession(
-                        FileOutputStream(temporaryFile),
-                        temporaryFile,
-                        uri,
-                        isNewDocument,
-                        fileName,
-                        mimeType
-                    )
+                    SaveStreamSession(stream, temporaryFile, uri, fileName, mimeType)
                 )
                 Handler(Looper.getMainLooper()).post { finishWithSuccess(id) }
             } catch (e: Exception) {
