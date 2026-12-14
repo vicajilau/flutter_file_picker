@@ -85,6 +85,8 @@ The iOS and macOS native implementations live under the shared Darwin source tre
      }
      ```
 
+   * On Android, `pickFiles()` and `pickFile()` used to leave out a picked file that could not be copied into the cache and return the others, and a pick where no file could be copied threw `unknown_path`. Any such pick now throws a `PlatformException` with the `load_failed` code, the one iOS uses. Its message names each file that could not be read and why, and its `details` list them as maps with `index`, `name`, `uri`, `error` and `message`.
+
 4. **`FilePicker.skipEntitlementsChecks()` Removed**:
    * Platform specific APIs now only live in their platform package. Add `file_picker_darwin` as a direct dependency and call it on `FilePickerDarwin`:
    * **v13**: `await FilePicker.skipEntitlementsChecks();`
