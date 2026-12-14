@@ -429,10 +429,17 @@ void main() {
 
     group('saveFileFromStream', () {
       late FilePickerDarwin picker;
+      TargetPlatform? previousPlatform;
 
-      setUp(() => picker = FilePickerDarwin());
+      setUp(() {
+        picker = FilePickerDarwin();
+        previousPlatform = debugDefaultTargetPlatformOverride;
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      });
 
-      void answerDialog(String? path) {
+      tearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
+
+      void mockSaveDialog(String? path) {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(picker.methodChannel, (call) async {
               expect(call.method, 'save');
@@ -444,18 +451,11 @@ void main() {
             });
       }
 
-      void useTargetPlatform(TargetPlatform platform) {
-        final previous = debugDefaultTargetPlatformOverride;
-        debugDefaultTargetPlatformOverride = platform;
-        addTearDown(() => debugDefaultTargetPlatformOverride = previous);
-      }
-
       test('writes the data to the chosen file on macOS', () async {
-        useTargetPlatform(TargetPlatform.macOS);
         final directory = await Directory.systemTemp.createTemp('save_stream');
         addTearDown(() => directory.delete(recursive: true));
         final target = File.fromUri(directory.uri.resolve('a.txt'));
-        answerDialog(target.path);
+        mockSaveDialog(target.path);
 
         final uri = await picker.saveFileFromStream(
           fileName: 'a.txt',
@@ -464,12 +464,11 @@ void main() {
         );
 
         expect(uri, Uri.file(target.path));
-        expect(await target.readAsBytes(), [1, 2, 3]);
+        expect(target.readAsBytesSync(), [1, 2, 3]);
       });
 
       test('a canceled dialog never reads the data', () async {
-        useTargetPlatform(TargetPlatform.macOS);
-        answerDialog(null);
+        mockSaveDialog(null);
         var read = false;
         Stream<Uint8List> data() async* {
           read = true;
@@ -486,7 +485,7 @@ void main() {
       });
 
       test('is not supported on iOS', () async {
-        useTargetPlatform(TargetPlatform.iOS);
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
 
         expect(picker.supportsSaveFileFromStream, isFalse);
         await expectLater(

@@ -27,15 +27,15 @@ void main() {
   test('writes a new file', () async {
     await writeStreamToFile(target(), chunks(['ab', 'cd']));
 
-    expect(await target().readAsString(), 'abcd');
+    expect(target().readAsStringSync(), 'abcd');
   });
 
   test('replaces all of a longer file', () async {
-    await target().writeAsString('a much longer old content');
+    target().writeAsStringSync('a much longer old content');
 
     await writeStreamToFile(target(), chunks(['new']));
 
-    expect(await target().readAsString(), 'new');
+    expect(target().readAsStringSync(), 'new');
   });
 
   test('leaves no new file behind when the data fails', () async {
@@ -44,31 +44,31 @@ void main() {
       throwsA(isA<StateError>()),
     );
 
-    expect(await target().exists(), isFalse);
+    expect(target().existsSync(), isFalse);
   });
 
   test('keeps a replaced file when the data fails', () async {
-    await target().writeAsString('original');
+    target().writeAsStringSync('original');
 
     await expectLater(
       writeStreamToFile(target(), failing()),
       throwsA(isA<StateError>()),
     );
 
-    expect(await target().readAsString(), 'original');
+    expect(target().readAsStringSync(), 'original');
   });
 
   test('does not touch a replaced file before all data arrived', () async {
-    await target().writeAsString('original');
+    target().writeAsStringSync('original');
     final controller = StreamController<Uint8List>();
 
     final save = writeStreamToFile(target(), controller.stream);
     controller.add(Uint8List.fromList('new'.codeUnits));
     await pumpEventQueue();
-    expect(await target().readAsString(), 'original');
+    expect(target().readAsStringSync(), 'original');
 
     await controller.close();
     await save;
-    expect(await target().readAsString(), 'new');
+    expect(target().readAsStringSync(), 'new');
   });
 }

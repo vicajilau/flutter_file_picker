@@ -251,7 +251,6 @@ class FilePickerDarwin extends FilePickerPlatform {
 
   /// Calls the native save dialog. iOS exports the file itself, so it takes
   /// the [bytes]. macOS only returns the chosen path and never takes the [bytes].
-  /// the [bytes]. macOS only returns the chosen path.
   Future<String?> _showSaveDialog({
     required String fileName,
     required String mimeType,
@@ -260,9 +259,9 @@ class FilePickerDarwin extends FilePickerPlatform {
     required DarwinOptions darwinOptions,
     Uint8List? bytes,
   }) {
+    final bool isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
     // Only the macOS panel can limit the file types.
-    final List<String>? extensions =
-        defaultTargetPlatform == TargetPlatform.macOS
+    final List<String>? extensions = isMacOS
         ? darwinOptions.saveExtensions ?? allowedExtensions
         : null;
     return methodChannel.invokeMethod<String>("save", {
@@ -275,7 +274,7 @@ class FilePickerDarwin extends FilePickerPlatform {
         "allowedExtensions": extensions,
         "enforceExtension": darwinOptions.enforceSaveExtension,
       },
-      "bytes": ?bytes,
+      "bytes": ?(isMacOS ? null : bytes),
     });
   }
 
@@ -337,7 +336,6 @@ class FilePickerDarwin extends FilePickerPlatform {
     // Linux implementations handle saveFile. On iOS, the native side needs
     // the bytes upfront to write a temp file before exporting it through
     // UIDocumentPickerViewController.
-    final bool isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
     StreamSubscription<Object?>? eventSubscription;
 
     try {
@@ -362,10 +360,10 @@ class FilePickerDarwin extends FilePickerPlatform {
         initialDirectory: initialDirectory,
         allowedExtensions: allowedExtensions,
         darwinOptions: darwinOptions,
-        bytes: isMacOS ? null : bytes,
+        bytes: bytes,
       );
 
-      if (savedPath != null && isMacOS) {
+      if (savedPath != null && defaultTargetPlatform == TargetPlatform.macOS) {
         await File(savedPath).writeAsBytes(bytes);
       }
 
