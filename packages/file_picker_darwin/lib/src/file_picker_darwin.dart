@@ -250,6 +250,7 @@ class FilePickerDarwin extends FilePickerPlatform {
   }
 
   /// Calls the native save dialog. iOS exports the file itself, so it takes
+  /// the [bytes]. macOS only returns the chosen path and never takes the [bytes].
   /// the [bytes]. macOS only returns the chosen path.
   Future<String?> _showSaveDialog({
     required String fileName,
