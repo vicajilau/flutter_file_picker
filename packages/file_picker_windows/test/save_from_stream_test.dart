@@ -53,6 +53,6 @@ void main() {
     );
 
     expect(uri, Uri.file(target.path));
-    expect(await target.readAsBytes(), [1, 2, 3]);
+    expect(target.readAsBytesSync(), [1, 2, 3]);
   });
 }

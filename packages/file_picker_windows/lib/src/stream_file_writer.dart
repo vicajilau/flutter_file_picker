@@ -9,7 +9,7 @@ import 'dart:typed_data';
 /// in the system temporary directory, since a sandboxed app may only reach the
 /// picked file and not its directory.
 Future<void> writeStreamToFile(File target, Stream<Uint8List> data) async {
-  if (!await target.exists()) {
+  if (!target.existsSync()) {
     try {
       await _write(target, data);
     } catch (_) {
