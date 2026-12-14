@@ -5,7 +5,9 @@ import java.nio.file.Files
 import java.util.UUID
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PickerPathsTest {
@@ -114,5 +116,28 @@ class PickerPathsTest {
                 PickerPaths.uniqueCachedFile(cacheDir, name)
             }
         }
+    }
+
+    // A failed pick discards the copies it made of the files it did read.
+    @Test
+    fun aCachedCopyIsDiscardedWithItsDirectory() {
+        val copy = PickerPaths.uniqueCachedFile(cacheDir, "sub/a.pdf")
+        copy.parentFile!!.mkdirs()
+        copy.writeText("x")
+        val directory = copy.parentFile!!.parentFile!!
+
+        assertTrue(PickerPaths.discardCachedFile(cacheDir, copy.path))
+        assertFalse(directory.exists())
+        assertTrue(File(cacheDir, "file_picker").exists())
+    }
+
+    @Test
+    fun anythingElseIsNotDiscarded() {
+        val outside = File(cacheDir, "kept.txt").apply { writeText("x") }
+
+        assertFalse(PickerPaths.discardCachedFile(cacheDir, outside.path))
+        assertTrue(outside.exists())
+        assertFalse(PickerPaths.discardCachedFile(cacheDir, "content://docs/document/42"))
+        assertFalse(PickerPaths.discardCachedFile(cacheDir, File(cacheDir, "file_picker").path))
     }
 }

@@ -16,6 +16,7 @@
 - On Android, `FilePickerAndroidOptions.mimeTypes` from `android_file_picker` 3.0.0 sets the MIME types a custom pick is filtered by, for extensions Android has no MIME type for. See the migration guide. [#2333](https://github.com/vicajilau/flutter_file_picker/issues/2333)
 - `pickDirectory()`, added in 13.4.0, also takes `darwinOptions`, like `getDirectoryPath()`, and throws a `PlatformException` when the pick fails on every platform. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Removed `FilePicker.pickFileAndDirectoryPaths()`, deprecated since 13.4.0. Only iOS and macOS can pick files and directories in one dialog, so it only lives on `FilePickerDarwin`, from `package:file_picker_darwin`. On Android, Linux and Windows it only picked files, use `pickFiles()` there. See the migration guide. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+- **BREAKING CHANGE**: On Android, `pickFiles()` throws a `PlatformException` with the `unknown_path` code when any picked file cannot be copied into the app cache, instead of leaving that file out and returning the others. The error of `pickFiles()` and `pickFile()` names each file that could not be read and why. [#2383](https://github.com/vicajilau/flutter_file_picker/pull/2383)
 
 ## 13.6.3
 

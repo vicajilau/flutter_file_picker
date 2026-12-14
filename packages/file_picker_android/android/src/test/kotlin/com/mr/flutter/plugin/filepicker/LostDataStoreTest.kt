@@ -58,6 +58,37 @@ class LostDataStoreTest {
 
         assertEquals("out_of_memory", result["errorCode"])
         assertEquals("Too large.", result["errorMessage"])
+        assertNull(result["errorDetails"])
+    }
+
+    // A pick with a file that could not be read keeps naming it after the app
+    // was recreated, as it does when the pick answers directly.
+    @Test
+    fun errorDetailsRoundTrip() {
+        val raw = LostDataStore.encodeError(
+            "unknown_path",
+            "Could not read 1 of 2 picked files: b.pdf (FileNotFoundException: gone)",
+            listOf(
+                mapOf(
+                    "index" to 1,
+                    "name" to "b.pdf",
+                    "uri" to "content://docs/b",
+                    "error" to "FileNotFoundException",
+                    "message" to "gone"
+                )
+            )
+        )
+
+        val result = LostDataStore.decodeResult(raw)!!
+
+        assertEquals("unknown_path", result["errorCode"])
+        val details = result["errorDetails"] as List<*>
+        val failure = details.single() as Map<*, *>
+        assertEquals(1, (failure["index"] as Number).toInt())
+        assertEquals("b.pdf", failure["name"])
+        assertEquals("content://docs/b", failure["uri"])
+        assertEquals("FileNotFoundException", failure["error"])
+        assertEquals("gone", failure["message"])
     }
 
     @Test
