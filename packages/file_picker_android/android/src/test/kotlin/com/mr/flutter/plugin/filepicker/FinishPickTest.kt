@@ -87,7 +87,7 @@ class FinishPickTest {
 
         FilePickerDelegate(activity, result).finish(outcome)
 
-        verify(result).error("unknown_path", outcome.message, outcome.details)
+        verify(result).error("load_failed", outcome.message, outcome.details)
         assertFalse(File(copy.path!!).parentFile!!.exists())
     }
 
@@ -103,7 +103,7 @@ class FinishPickTest {
         val stored = ArgumentCaptor.forClass(String::class.java)
         verify(editor).putString(eq("lost_result"), stored.capture())
         val restored = LostDataStore.decodeResult(stored.value)!!
-        assertEquals("unknown_path", restored["errorCode"])
+        assertEquals("load_failed", restored["errorCode"])
         assertEquals(outcome.message, restored["errorMessage"])
         val failure = (restored["errorDetails"] as List<*>).single() as Map<*, *>
         assertEquals("b.pdf", failure["name"])

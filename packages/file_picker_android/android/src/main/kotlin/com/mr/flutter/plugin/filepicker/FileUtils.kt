@@ -177,15 +177,15 @@ object FileUtils {
 
     /**
      * Answers a pick with its files or, when any picked item could not be
-     * read, fails it with `unknown_path`: its message names each such item
-     * and why, and its details list them as [PickedFiles.Failure] maps. The
-     * copies made of the items that were read are deleted then, since the
-     * app is never told where they are.
+     * read, fails it with `load_failed`, the code iOS uses: its message names
+     * each such item and why, and its details list them as
+     * [PickedFiles.Failure] maps. The copies made of the items that were read
+     * are deleted then, since the app is never told where they are.
      */
     internal fun FilePickerDelegate.finishPick(outcome: PickedFiles.Outcome) {
         if (outcome.failures.isEmpty()) return handleFileResult(outcome.files)
         outcome.files.forEach { file -> file.path?.let { PickerPaths.discardCachedFile(activity.cacheDir, it) } }
-        finishWithError("unknown_path", outcome.message, outcome.details)
+        finishWithError("load_failed", outcome.message, outcome.details)
     }
 
     private fun FilePickerDelegate.handleFileResult(files: List<FileInfo>) {

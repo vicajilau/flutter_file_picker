@@ -66,7 +66,7 @@ class LostDataStoreTest {
     @Test
     fun errorDetailsRoundTrip() {
         val raw = LostDataStore.encodeError(
-            "unknown_path",
+            "load_failed",
             "Could not read 1 of 2 picked files: b.pdf (FileNotFoundException: gone)",
             listOf(
                 mapOf(
@@ -81,7 +81,7 @@ class LostDataStoreTest {
 
         val result = LostDataStore.decodeResult(raw)!!
 
-        assertEquals("unknown_path", result["errorCode"])
+        assertEquals("load_failed", result["errorCode"])
         val details = result["errorDetails"] as List<*>
         val failure = details.single() as Map<*, *>
         assertEquals(1, (failure["index"] as Number).toInt())

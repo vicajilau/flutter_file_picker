@@ -676,7 +676,7 @@ void main() {
           'message': 'gone',
         };
         respondWith({
-          'errorCode': 'unknown_path',
+          'errorCode': 'load_failed',
           'errorMessage':
               'Could not read 1 of 2 picked files: '
               'b.pdf (FileNotFoundException: gone)',
@@ -685,7 +685,7 @@ void main() {
 
         final lost = await picker.retrieveLostData();
 
-        expect(lost?.exception?.code, 'unknown_path');
+        expect(lost?.exception?.code, 'load_failed');
         expect(lost?.exception?.details, [failure]);
       });
     });
