@@ -664,6 +664,29 @@ void main() {
           lost?.exception?.message,
           'Selected files are too large to process.',
         );
+        expect(lost?.exception?.details, isNull);
+      });
+
+      test('returns which picked files could not be read, and why', () async {
+        const failure = {
+          'index': 1,
+          'name': 'b.pdf',
+          'uri': 'content://docs/b',
+          'error': 'FileNotFoundException',
+          'message': 'gone',
+        };
+        respondWith({
+          'errorCode': 'load_failed',
+          'errorMessage':
+              'Could not read 1 of 2 picked files: '
+              'b.pdf (FileNotFoundException: gone)',
+          'errorDetails': [failure],
+        });
+
+        final lost = await picker.retrieveLostData();
+
+        expect(lost?.exception?.code, 'load_failed');
+        expect(lost?.exception?.details, [failure]);
       });
     });
 
