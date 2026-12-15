@@ -254,8 +254,13 @@ abstract final class FilePicker {
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   ///
   /// Returns the [Uri] of the saved file, or `null` if the user canceled the operation.
-  /// If [data] throws or the file cannot be written, the temporary file is
-  /// removed where the platform allows it, and the error is thrown.
+  /// If [data] throws or the file cannot be written, the error is thrown. A new
+  /// file is removed where the platform allows it. A file the user chose to
+  /// replace is kept, and it is only written once all of [data] has arrived.
+  ///
+  /// Replacing a file needs free space for a temporary copy of [data] as well
+  /// as for the file. A failure while the file is being written, such as a full
+  /// disk, can leave it incomplete.
   ///
   /// Throws an [UnsupportedError] if [supportsSaveFileFromStream] is `false`.
   static Future<Uri?> saveFileFromStream({

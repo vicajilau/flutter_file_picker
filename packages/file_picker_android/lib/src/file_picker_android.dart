@@ -347,8 +347,8 @@ class FilePickerAndroid extends FilePickerPlatform {
         if (savedPath == null) return null;
         return Uri.tryParse(savedPath) ?? Uri.file(savedPath);
       } catch (_) {
-        // The document exists already, so a failed save must not leave a half
-        // written file behind.
+        // A document the user chose to replace is kept, only one created for
+        // this save is removed.
         await methodChannel.invokeMethod<void>('abortSaveStream', {'id': id});
         rethrow;
       }

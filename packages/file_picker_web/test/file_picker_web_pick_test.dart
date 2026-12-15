@@ -40,24 +40,20 @@ void main() {
   test(
     'three picks supersede old sessions without browser cancel events',
     () async {
-      const options = FilePickerWebOptions(cancelUploadOnWindowBlur: false);
       final statuses = List.generate(3, (_) => <FilePickerStatus>[]);
       HTMLInputElement input() =>
           document.querySelector('flt-file-picker-inputs input')!
               as HTMLInputElement;
       final first = FilePickerPlatform.instance.pickFiles(
-        webOptions: options,
         onFileLoading: statuses[0].add,
       );
       final firstInput = input();
       final second = FilePickerPlatform.instance.pickFiles(
-        webOptions: options,
         onFileLoading: statuses[1].add,
       );
       final secondInput = input();
       expect(await first, isEmpty);
       final third = FilePickerPlatform.instance.pickFiles(
-        webOptions: options,
         onFileLoading: statuses[2].add,
       );
       final thirdInput = input();
@@ -76,9 +72,7 @@ void main() {
   );
 
   test('invalid replacement leaves the current picker usable', () async {
-    final pending = FilePickerPlatform.instance.pickFiles(
-      webOptions: const FilePickerWebOptions(cancelUploadOnWindowBlur: false),
-    );
+    final pending = FilePickerPlatform.instance.pickFiles();
     final input =
         document.querySelector('flt-file-picker-inputs input')!
             as HTMLInputElement;

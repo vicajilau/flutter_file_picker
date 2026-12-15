@@ -8,6 +8,10 @@
 - **BREAKING CHANGE**: `compressionQuality` now recompresses the picked JPEG and HEIC images on iOS, keeping their format, name and metadata. It was sent to the native side but ignored since the Swift rewrite, so apps that pass it now get smaller images. Videos, PNG files and macOS are not affected. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: `pickFileAndDirectoryPaths()` is no longer an override, since the platform interface and `file_picker` 14.0.0 no longer have it. Call it on `FilePickerDarwin` directly. Its `type` parameter, which had no effect, is removed. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 
+## 2.7.1
+
+- Fixed macOS pickers graying out packages, such as `.rtfd`, `.fcpbundle` or `.app` bundles, whose extension is in `allowedExtensions`. The panel now also accepts the package types declared for each extension. [#2389](https://github.com/vicajilau/flutter_file_picker/issues/2389)
+
 ## 2.7.0
 
 - On macOS, `saveFile()` limits the save panel to `DarwinOptions.saveExtensions`, and `DarwinOptions.acceptLabel` sets its confirm button text. With `DarwinOptions.enforceSaveExtension` set to `false`, the panel keeps the name the user types instead of forcing a listed extension. iOS ignores them.

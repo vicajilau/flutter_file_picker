@@ -161,7 +161,7 @@ object FileUtils {
         bytes: ByteArray?
     ): Uri {
         val data = bytes ?: throw IOException("No file bytes were provided to the save operation.")
-        SaveFileWriter.write(context.contentResolver.openOutputStream(uri), data)
+        SaveFileWriter.write(DocumentStream.open(context.contentResolver, uri), data)
         return uri
     }
 
