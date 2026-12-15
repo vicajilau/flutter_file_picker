@@ -110,7 +110,9 @@ class FilePickerAndroid extends FilePickerPlatform {
         eventSubscription = _statusEvents.listen(
           (data) {
             if (data is! bool) return;
-            if (!data) reportedDone = true;
+            if (!data) {
+              reportedDone = true;
+            }
             onFileLoading(
               data ? FilePickerStatus.picking : FilePickerStatus.done,
             );
@@ -290,7 +292,9 @@ class FilePickerAndroid extends FilePickerPlatform {
         eventSubscription = _statusEvents.listen(
           (data) {
             if (data is! bool) return;
-            if (!data) reportedDone = true;
+            if (!data) {
+              reportedDone = true;
+            }
             onFileSaving(
               data ? FilePickerStatus.picking : FilePickerStatus.done,
             );
