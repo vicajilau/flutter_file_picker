@@ -147,7 +147,9 @@ class FilePickerAndroid extends FilePickerPlatform {
       return platformFiles;
     } finally {
       await eventSubscription?.cancel();
-      if (!reportedDone) onFileLoading?.call(FilePickerStatus.done);
+      if (!reportedDone) {
+        onFileLoading?.call(FilePickerStatus.done);
+      }
     }
   }
 
@@ -318,7 +320,9 @@ class FilePickerAndroid extends FilePickerPlatform {
     } finally {
       // Also when saving fails, so the app does not stay in the picking state.
       await eventSubscription?.cancel();
-      if (!reportedDone) onFileSaving?.call(FilePickerStatus.done);
+      if (!reportedDone) {
+        onFileSaving?.call(FilePickerStatus.done);
+      }
     }
   }
 
