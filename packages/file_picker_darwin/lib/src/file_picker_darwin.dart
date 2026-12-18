@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'darwin_platform_file.dart';
-import 'stream_file_writer.dart';
+import 'package:file_picker_platform_interface/internal.dart';
 
 /// An implementation of [FilePickerPlatform] for Apple platforms (iOS and macOS).
 class FilePickerDarwin extends FilePickerPlatform {
