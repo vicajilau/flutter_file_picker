@@ -359,10 +359,10 @@ final class MacOSFilePickerHandler: NSObject, FlutterStreamHandler {
             case "media":
                 contentTypes = [.image, .movie, .video, .audio]
             case "custom":
-                contentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
+                contentTypes = Self.contentTypes(forExtensions: extensions)
             default:
                 if !extensions.isEmpty {
-                    contentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
+                    contentTypes = Self.contentTypes(forExtensions: extensions)
                 }
             }
             if !contentTypes.isEmpty {
@@ -387,6 +387,23 @@ final class MacOSFilePickerHandler: NSObject, FlutterStreamHandler {
             if !fileTypes.isEmpty {
                 dialog.allowedFileTypes = fileTypes
             }
+        }
+    }
+
+    /// The types a panel accepts for `extensions`.
+    ///
+    /// `UTType(filenameExtension:)` only returns types that conform to
+    /// `public.data`, so packages such as ".rtfd" or ".app" were grayed out.
+    /// The package types declared for each extension are added after that type,
+    /// which stays first so `NSSavePanel` still appends the same extension.
+    /// Other declared types are left out, since they can match other extensions
+    /// too, such as ".tsx" for "ts".
+    @available(macOS 11.0, *)
+    static func contentTypes(forExtensions extensions: [String]) -> [UTType] {
+        extensions.flatMap { ext in
+            [UTType(filenameExtension: ext)].compactMap { $0 }
+                + UTType.types(tag: ext, tagClass: .filenameExtension, conformingTo: .package)
+                    .filter { !$0.isDynamic }
         }
     }
 
