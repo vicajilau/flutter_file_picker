@@ -1,3 +1,7 @@
+## 2.8.0
+
+- Added `saveFileFromStream()` on macOS. The data is only read after a location is chosen, and a replaced file is kept if the data fails. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+
 ## 2.7.1
 
 - Fixed macOS pickers graying out packages, such as `.rtfd`, `.fcpbundle` or `.app` bundles, whose extension is in `allowedExtensions`. The panel now also accepts the package types declared for each extension. [#2389](https://github.com/vicajilau/flutter_file_picker/issues/2389)
