@@ -583,6 +583,78 @@ void main() {
         );
         expect(statuses.last, FilePickerStatus.done);
       });
+
+      group('when the native side reports the end', () {
+        late MockStreamHandlerEventSink sink;
+
+        setUp(() {
+          messenger.setMockStreamHandler(
+            picker.eventChannel,
+            MockStreamHandler.inline(onListen: (_, events) => sink = events),
+          );
+        });
+
+        // The native side sends its events before it answers the call.
+        void answerAfter(List<bool> events, [Object? result]) {
+          messenger.setMockMethodCallHandler(picker.methodChannel, (
+            call,
+          ) async {
+            events.forEach(sink.success);
+            await pumpEventQueue();
+            return result;
+          });
+        }
+
+        test('a pick reports done once', () async {
+          answerAfter([true, false], <Map<Object?, Object?>>[]);
+          final statuses = <FilePickerStatus>[];
+
+          await picker.pickFiles(onFileLoading: statuses.add);
+
+          expect(statuses, [FilePickerStatus.picking, FilePickerStatus.done]);
+        });
+
+        test('a canceled pick reports done once', () async {
+          answerAfter([false]);
+          final statuses = <FilePickerStatus>[];
+
+          await picker.pickFiles(onFileLoading: statuses.add);
+
+          expect(statuses, [FilePickerStatus.done]);
+        });
+
+        test('a save reports done once', () async {
+          answerAfter([true, false], '/document/1');
+          final statuses = <FilePickerStatus>[];
+
+          await picker.saveFile(
+            fileName: 'a.txt',
+            bytes: Uint8List.fromList([1]),
+            mimeType: 'text/plain',
+            onFileSaving: statuses.add,
+          );
+
+          expect(statuses, [
+            FilePickerStatus.picking,
+            FilePickerStatus.picking,
+            FilePickerStatus.done,
+          ]);
+        });
+
+        test('a canceled save reports done once', () async {
+          answerAfter([false]);
+          final statuses = <FilePickerStatus>[];
+
+          await picker.saveFile(
+            fileName: 'a.txt',
+            bytes: Uint8List.fromList([1]),
+            mimeType: 'text/plain',
+            onFileSaving: statuses.add,
+          );
+
+          expect(statuses, [FilePickerStatus.picking, FilePickerStatus.done]);
+        });
+      });
     });
 
     group('retrieveLostData', () {
