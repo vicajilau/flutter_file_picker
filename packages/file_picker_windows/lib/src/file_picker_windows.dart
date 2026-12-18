@@ -9,7 +9,7 @@ import 'package:win32/win32.dart';
 
 import 'file_picker_windows_options.dart';
 import 'open_save_file_args.dart';
-import 'stream_file_writer.dart';
+import 'package:file_picker_platform_interface/internal.dart';
 import 'windows_platform_file.dart';
 
 /// Flags every picker dialog sets on top of its own: file-system items only,
