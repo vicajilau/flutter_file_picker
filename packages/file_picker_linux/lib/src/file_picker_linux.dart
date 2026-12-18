@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'file_picker_linux_options.dart';
 import 'filters.dart';
 import 'linux_platform_file.dart';
-import 'stream_file_writer.dart';
+import 'package:file_picker_platform_interface/internal.dart';
 import 'xdp_filechooser.dart';
 import 'xdp_request.dart';
 
