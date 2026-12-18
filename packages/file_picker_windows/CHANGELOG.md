@@ -1,3 +1,7 @@
+## 2.3.0
+
+- Added `saveFileFromStream()` on Windows. The data is only read after a location is chosen, and a replaced file is kept if the data fails. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+
 ## 2.2.0
 
 - `saveFile()` limits the save dialog to `WindowsOptions.saveExtensions`. With `WindowsOptions.enforceSaveExtension` set to `false`, it keeps the name the user types instead of forcing a listed extension.
