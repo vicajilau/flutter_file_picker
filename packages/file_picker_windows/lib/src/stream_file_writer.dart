@@ -27,13 +27,13 @@ Future<void> writeStreamToFile(File target, Stream<Uint8List> data) async {
   try {
     final temporary = File.fromUri(directory.uri.resolve('data'));
     await _write(temporary, data);
-    await _write(target, temporary.openRead());
+    await _write(target, temporary.openRead().cast<Uint8List>());
   } finally {
     await directory.delete(recursive: true);
   }
 }
 
-Future<void> _write(File file, Stream<List<int>> data) async {
+Future<void> _write(File file, Stream<Uint8List> data) async {
   final output = await file.open(mode: FileMode.write);
   try {
     await for (final chunk in data) {
