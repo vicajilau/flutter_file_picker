@@ -96,7 +96,7 @@ dependencies {
     add("testImplementation", "junit:junit:4.13.2")
     // The org.json in android.jar is a stub on the JVM, so unit tests need
     // the real implementation.
-    add("testImplementation", "org.json:json:20260814")
+    add("testImplementation", "org.json:json:20261213")
     // android.jar only has stubs of Uri, so tests mock one.
     add("testImplementation", "org.mockito:mockito-core:5.25.0")
 }
