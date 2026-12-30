@@ -75,14 +75,18 @@ class LostDataStoreTest {
         assertNull(LostDataStore.decodeResult("not json"))
     }
 
+    private val request = LostDataStore.PendingRequest("image", 0, null)
+
     @Test
     fun startingAPickDropsALostResultThatWasNeverRetrieved() {
         val prefs = FakePreferences()
         val context = contextWith(prefs)
-        LostDataStore.finishRestoreWithError(context, "load_failed", "an older pick")
+        LostDataStore.saveRequest(context, request)
+        val restore = LostDataStore.beginRestore(context)!!
+        LostDataStore.finishRestoreWithError(context, restore, "load_failed", "an older pick")
         assertTrue(prefs.values.containsKey("lost_result"))
 
-        LostDataStore.saveRequest(context, LostDataStore.PendingRequest("image", 0, null))
+        LostDataStore.saveRequest(context, request)
 
         assertTrue(!prefs.values.containsKey("lost_result"))
         assertTrue(prefs.values.containsKey("pending_request"))
@@ -92,10 +96,62 @@ class LostDataStoreTest {
     fun aLostResultStaysUntilAnotherPickStarts() {
         val prefs = FakePreferences()
         val context = contextWith(prefs)
+        LostDataStore.saveRequest(context, request)
+        val restore = LostDataStore.beginRestore(context)!!
 
-        LostDataStore.finishRestoreWithError(context, "load_failed", "an older pick")
+        LostDataStore.finishRestoreWithError(context, restore, "load_failed", "an older pick")
 
         assertTrue(prefs.values.containsKey("lost_result"))
+        assertTrue(!prefs.values.containsKey("pending_request"))
+    }
+
+    @Test
+    fun beginRestoreTakesTheRequestOutOfTheStore() {
+        val prefs = FakePreferences()
+        val context = contextWith(prefs)
+        LostDataStore.saveRequest(context, request)
+
+        val restore = LostDataStore.beginRestore(context)
+
+        assertEquals(request, restore!!.request)
+        assertTrue(!prefs.values.containsKey("pending_request"))
+        assertNull(LostDataStore.beginRestore(context))
+        LostDataStore.finishRestoreWithError(context, restore, "load_failed", null)
+    }
+
+    @Test
+    fun aRestoredResultIsDroppedWhenANewerPickStartedMeanwhile() {
+        val prefs = FakePreferences()
+        val context = contextWith(prefs)
+        LostDataStore.saveRequest(context, request)
+        val restore = LostDataStore.beginRestore(context)!!
+        val newerRequest = LostDataStore.PendingRequest("video", 0, null)
+
+        // A new pick starts while the files of the lost one are being copied.
+        LostDataStore.saveRequest(context, newerRequest)
+        LostDataStore.finishRestoreWithError(context, restore, "load_failed", "an older pick")
+
+        assertTrue(!prefs.values.containsKey("lost_result"))
+        // The request of the newer pick is still there to recover it.
+        assertEquals(
+            newerRequest,
+            LostDataStore.decodeRequest(prefs.values.getValue("pending_request"))
+        )
+    }
+
+    @Test
+    fun aNewerPickKeepsItsResultWhenTheOlderRestoreEndsAfterIt() {
+        val prefs = FakePreferences()
+        val context = contextWith(prefs)
+        LostDataStore.saveRequest(context, request)
+        val older = LostDataStore.beginRestore(context)!!
+        LostDataStore.saveRequest(context, request)
+        val newer = LostDataStore.beginRestore(context)!!
+
+        LostDataStore.finishRestoreWithError(context, newer, "load_failed", "the newer pick")
+        LostDataStore.finishRestoreWithError(context, older, "load_failed", "the older pick")
+
+        assertTrue(prefs.values.getValue("lost_result").contains("the newer pick"))
     }
 
     private fun contextWith(prefs: SharedPreferences): Context {

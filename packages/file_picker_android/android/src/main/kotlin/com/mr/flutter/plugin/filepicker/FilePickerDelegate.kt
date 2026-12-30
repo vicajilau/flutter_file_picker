@@ -52,10 +52,13 @@ class FilePickerDelegate(
         return when (requestCode) {
             SAVE_FILE_CODE -> handleSaveFileResult(resultCode, data)
             REQUEST_CODE -> {
-                if (pendingResult == null && !restoreLostRequest()) {
+                // A result with no pending call belongs to a pick whose activity
+                // was destroyed while the picker was open.
+                val restore = if (pendingResult == null) restoreLostRequest() else null
+                if (pendingResult == null && restore == null) {
                     false
                 } else {
-                    handleFilePickerResult(resultCode, data)
+                    handleFilePickerResult(resultCode, data, restore)
                 }
             }
             // Results of activities this plugin did not start, such as
@@ -139,17 +142,33 @@ class FilePickerDelegate(
         }
     }
 
-    private fun handleFilePickerResult(resultCode: Int, data: Intent?): Boolean {
+    private fun handleFilePickerResult(
+        resultCode: Int,
+        data: Intent?,
+        restore: LostDataStore.Restore?
+    ): Boolean {
         when (ResultOutcome.of(resultCode)) {
             ResultOutcome.DELIVER -> {
-                dispatchEventStatus(true)
-                processFiles(activity, data, compressionQuality, type.orEmpty(), androidSafOptions)
+                // The status events belong to the call of the pick in progress,
+                // not to a restored one.
+                if (restore == null) {
+                    dispatchEventStatus(true)
+                }
+                processFiles(
+                    activity,
+                    data,
+                    compressionQuality,
+                    type.orEmpty(),
+                    androidSafOptions,
+                    restore
+                )
             }
 
-            ResultOutcome.CANCEL -> finishWithSuccess(null)
+            ResultOutcome.CANCEL -> finishWithSuccess(null, restore)
             ResultOutcome.FAIL -> finishWithError(
                 "unknown_result",
-                "The picker ended with result code $resultCode."
+                "The picker ended with result code $resultCode.",
+                restore
             )
         }
         return true
@@ -157,14 +176,14 @@ class FilePickerDelegate(
 
     /**
      * Restores the options of a request whose activity was destroyed while the
-     * picker was open. Returns `false` when there is nothing to restore.
+     * picker was open. Returns `null` when there is nothing to restore.
      */
-    private fun restoreLostRequest(): Boolean {
-        val request = LostDataStore.beginRestore(activity.applicationContext) ?: return false
-        type = request.type
-        compressionQuality = request.compressionQuality
-        androidSafOptions = request.androidSafOptions
-        return true
+    private fun restoreLostRequest(): LostDataStore.Restore? {
+        val restore = LostDataStore.beginRestore(activity.applicationContext) ?: return null
+        type = restore.request.type
+        compressionQuality = restore.request.compressionQuality
+        androidSafOptions = restore.request.androidSafOptions
+        return restore
     }
 
     fun setPendingMethodCallResult(result: MethodChannel.Result): Boolean {
@@ -176,14 +195,19 @@ class FilePickerDelegate(
         }
     }
 
-    fun finishWithSuccess(data: Any?) {
-        dispatchEventStatus(false)
+    /**
+     * Ends the pick in progress with [data]. The result of a restored pick
+     * ([restore] is not `null`) goes to LostDataStore and never to the pending
+     * call, which belongs to a newer pick.
+     */
+    fun finishWithSuccess(data: Any?, restore: LostDataStore.Restore? = null) {
         val context = activity.applicationContext
-        if (isLostResult()) {
+        if (restore != null) {
             val files = (data as? ArrayList<*>)?.filterIsInstance<FileInfo>()
-            LostDataStore.finishRestore(context, files)
+            LostDataStore.finishRestore(context, restore, files)
             return
         }
+        dispatchEventStatus(false)
         LostDataStore.clearRequest(context)
         pendingResult?.let {
             // An Int is the id of a save opened for streaming, see [SaveStreams].
@@ -193,13 +217,17 @@ class FilePickerDelegate(
         clearPendingResult()
     }
 
-    fun finishWithError(errorCode: String, errorMessage: String?) {
-        dispatchEventStatus(false)
+    fun finishWithError(
+        errorCode: String,
+        errorMessage: String?,
+        restore: LostDataStore.Restore? = null
+    ) {
         val context = activity.applicationContext
-        if (isLostResult()) {
-            LostDataStore.finishRestoreWithError(context, errorCode, errorMessage)
+        if (restore != null) {
+            LostDataStore.finishRestoreWithError(context, restore, errorCode, errorMessage)
             return
         }
+        dispatchEventStatus(false)
         LostDataStore.clearRequest(context)
         pendingResult?.error(errorCode, errorMessage, null)
         clearPendingResult()
@@ -210,12 +238,6 @@ class FilePickerDelegate(
             Handler(Looper.getMainLooper()).post { eventSink?.success(status) }
         }
     }
-
-    /**
-     * Whether the result being finished belongs to a restored request, whose
-     * outcome goes to LostDataStore instead of a pending method call.
-     */
-    private fun isLostResult(): Boolean = pendingResult == null && LostDataStore.isRestoring
 
     private fun clearPendingResult() {
         pendingResult = null

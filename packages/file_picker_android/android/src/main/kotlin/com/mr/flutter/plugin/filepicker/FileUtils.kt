@@ -61,11 +61,17 @@ object FileUtils {
         data: Intent?,
         compressionQuality: Int,
         type: String,
-        androidSafOptions: java.util.HashMap<*, *>?
+        androidSafOptions: java.util.HashMap<*, *>?,
+        restore: LostDataStore.Restore? = null
     ) {
         CoroutineScope(Dispatchers.IO).launch {
+            // The result of a restored pick must never reach the call of a newer
+            // pick, so it carries its restore until it is stored.
+            fun succeed(result: Any?) = finishWithSuccess(result, restore)
+            fun fail(code: String, message: String?) = finishWithError(code, message, restore)
+
             if (data == null) {
-                finishWithError("unknown_activity", "Unknown activity error, please fill an issue.")
+                fail("unknown_activity", "Unknown activity error, please fill an issue.")
                 return@launch
             }
 
@@ -100,7 +106,7 @@ object FileUtils {
                             uri = processUri(activity, uri, compressionQuality)
                             addFile(activity, uri, files, hasSafOptions, isReadWrite, copiesToCache)
                         }
-                        handleFileResult(files)
+                        handleFileResult(files, restore)
                     }
 
                     data.data != null -> {
@@ -109,7 +115,7 @@ object FileUtils {
                         if (type == "dir") {
                             maybeTakePersistableUriPermission(data.data!!)
                             if (androidSafOptions != null) {
-                                finishWithSuccess(data.data!!.toString())
+                                succeed(data.data!!.toString())
                             } else {
                                 uri = DocumentsContract.buildDocumentUriUsingTree(
                                     uri,
@@ -117,15 +123,15 @@ object FileUtils {
                                 )
                                 val dirPath = getFullPathFromTreeUri(uri, activity)
                                 if (dirPath != null) {
-                                    finishWithSuccess(dirPath)
+                                    succeed(dirPath)
                                 } else {
-                                    finishWithError("unknown_path", "Failed to retrieve directory path.")
+                                    fail("unknown_path", "Failed to retrieve directory path.")
                                 }
                             }
                         } else {
                             maybeTakePersistableUriPermission(data.data!!)
                             addFile(activity, uri, files, hasSafOptions, isReadWrite, copiesToCache)
-                            handleFileResult(files)
+                            handleFileResult(files, restore)
                         }
                     }
 
@@ -135,22 +141,22 @@ object FileUtils {
                             maybeTakePersistableUriPermission(uri)
                             addFile(activity, uri, files, hasSafOptions, isReadWrite, copiesToCache)
                         }
-                        handleFileResult(files)
+                        handleFileResult(files, restore)
                     }
 
-                    else -> finishWithError(
+                    else -> fail(
                         "unknown_activity",
                         "Unknown activity error, please fill an issue."
                     )
                 }
             } catch (oom: OutOfMemoryError) {
                 Log.e(TAG, "Out of memory while processing selected files.", oom)
-                finishWithError(
+                fail(
                     "out_of_memory",
                     "Selected files are too large to process."
                 )
             } catch (e: Exception) {
-                finishWithError("file_picker_error", e.message ?: "Unknown error")
+                fail("file_picker_error", e.message ?: "Unknown error")
             }
         }
     }
@@ -165,11 +171,14 @@ object FileUtils {
         return uri
     }
 
-    private fun FilePickerDelegate.handleFileResult(files: List<FileInfo>) {
+    private fun FilePickerDelegate.handleFileResult(
+        files: List<FileInfo>,
+        restore: LostDataStore.Restore?
+    ) {
         if (files.isNotEmpty()) {
-            finishWithSuccess(files)
+            finishWithSuccess(files, restore)
         } else {
-            finishWithError("unknown_path", "Failed to retrieve path.")
+            finishWithError("unknown_path", "Failed to retrieve path.", restore)
         }
     }
 
