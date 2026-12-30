@@ -1,8 +1,13 @@
 package com.mr.flutter.plugin.filepicker
 
+import android.content.Context
+import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 
 class LostDataStoreTest {
     @Test
@@ -68,5 +73,69 @@ class LostDataStoreTest {
     @Test
     fun unreadableResultIsIgnored() {
         assertNull(LostDataStore.decodeResult("not json"))
+    }
+
+    @Test
+    fun startingAPickDropsALostResultThatWasNeverRetrieved() {
+        val prefs = FakePreferences()
+        val context = contextWith(prefs)
+        LostDataStore.finishRestoreWithError(context, "load_failed", "an older pick")
+        assertTrue(prefs.values.containsKey("lost_result"))
+
+        LostDataStore.saveRequest(context, LostDataStore.PendingRequest("image", 0, null))
+
+        assertTrue(!prefs.values.containsKey("lost_result"))
+        assertTrue(prefs.values.containsKey("pending_request"))
+    }
+
+    @Test
+    fun aLostResultStaysUntilAnotherPickStarts() {
+        val prefs = FakePreferences()
+        val context = contextWith(prefs)
+
+        LostDataStore.finishRestoreWithError(context, "load_failed", "an older pick")
+
+        assertTrue(prefs.values.containsKey("lost_result"))
+    }
+
+    private fun contextWith(prefs: SharedPreferences): Context {
+        val context = mock(Context::class.java)
+        `when`(context.getSharedPreferences("flutter_file_picker_lost_data", Context.MODE_PRIVATE))
+            .thenReturn(prefs)
+        return context
+    }
+
+    /** A SharedPreferences that keeps its strings in memory. */
+    private class FakePreferences : SharedPreferences {
+        val values = mutableMapOf<String, String>()
+
+        override fun getString(key: String, defValue: String?): String? = values[key] ?: defValue
+
+        override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
+            override fun putString(key: String, value: String?) = apply { values[key] = value!! }
+            override fun remove(key: String) = apply { values.remove(key) }
+            override fun apply() {}
+            override fun commit() = true
+            override fun putStringSet(key: String, set: MutableSet<String>?) = this
+            override fun putInt(key: String, value: Int) = this
+            override fun putLong(key: String, value: Long) = this
+            override fun putFloat(key: String, value: Float) = this
+            override fun putBoolean(key: String, value: Boolean) = this
+            override fun clear() = this
+        }
+
+        override fun getAll(): MutableMap<String, *> = values
+        override fun getStringSet(key: String, defValues: MutableSet<String>?) = defValues
+        override fun getInt(key: String, defValue: Int) = defValue
+        override fun getLong(key: String, defValue: Long) = defValue
+        override fun getFloat(key: String, defValue: Float) = defValue
+        override fun getBoolean(key: String, defValue: Boolean) = defValue
+        override fun contains(key: String) = values.containsKey(key)
+        override fun registerOnSharedPreferenceChangeListener(
+            listener: SharedPreferences.OnSharedPreferenceChangeListener
+        ) {}
+        override fun unregisterOnSharedPreferenceChangeListener(
+            listener: SharedPreferences.OnSharedPreferenceChangeListener
+        ) {}
     }
 }

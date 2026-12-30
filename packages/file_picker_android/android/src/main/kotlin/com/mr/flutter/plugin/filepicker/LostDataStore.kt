@@ -39,8 +39,16 @@ object LostDataStore {
     val isRestoring: Boolean
         @Synchronized get() = restoring
 
+    /**
+     * Stores the request of a pick that is starting. A lost result that was
+     * never retrieved belongs to an older pick, so it is dropped, as only the
+     * most recent lost pick is kept.
+     */
     fun saveRequest(context: Context, request: PendingRequest) {
-        prefs(context).edit().putString(KEY_REQUEST, encodeRequest(request)).apply()
+        prefs(context).edit()
+            .putString(KEY_REQUEST, encodeRequest(request))
+            .remove(KEY_RESULT)
+            .apply()
     }
 
     fun clearRequest(context: Context) {
