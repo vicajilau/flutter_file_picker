@@ -1,3 +1,8 @@
+## 13.7.0
+
+- Added `saveFileFromStream()` on Windows, Linux and macOS, as on Android. The data is only read after a location is chosen, and a replaced file is kept if the data fails. Requires `windows_file_picker` 2.3.0, `file_picker_linux` 2.2.0 and `file_picker_darwin` 2.8.0. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+- Requires `android_file_picker` 2.4.2, which fixes `onFileLoading` and `onFileSaving` reporting `FilePickerStatus.done` twice for every pick and save. [#2397](https://github.com/vicajilau/flutter_file_picker/issues/2397)
+
 ## 13.6.3
 
 - Requires `android_file_picker` 2.4.1, which fixes saving over an existing file leaving old content behind or deleting it. [#2387](https://github.com/vicajilau/flutter_file_picker/issues/2387)

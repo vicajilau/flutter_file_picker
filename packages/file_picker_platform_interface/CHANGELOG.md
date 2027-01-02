@@ -1,3 +1,7 @@
+## 4.6.1
+
+- Documented what happens to a new and to a replaced file when `saveFileFromStream()` fails. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+
 ## 4.6.0
 
 - Added `package:file_picker_platform_interface/internal.dart`, with the code the desktop platform packages share to write `saveFileFromStream()` data. It is not part of the public API.
