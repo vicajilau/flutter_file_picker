@@ -16,7 +16,14 @@ enum WebSaveFileMode {
 
 /// Configuration options specific to the Web platform.
 final class FilePickerWebOptions extends WebOptions {
-  /// Whether to cancel upload when window loses focus.
+  /// Has no effect.
+  ///
+  /// It used to report a cancellation when the window regained focus, which
+  /// could drop a selection the browser had not delivered yet.
+  @Deprecated(
+    'Has no effect. A cancellation is only reported by the cancel event of '
+    'the browser. This option will be removed in a future major version.',
+  )
   final bool cancelUploadOnWindowBlur;
 
   /// How [FilePickerWeb.saveFile] saves the file. Defaults to
@@ -25,6 +32,10 @@ final class FilePickerWebOptions extends WebOptions {
 
   /// Creates an instance of [FilePickerWebOptions].
   const FilePickerWebOptions({
+    @Deprecated(
+      'Has no effect. A cancellation is only reported by the cancel event of '
+      'the browser. This option will be removed in a future major version.',
+    )
     this.cancelUploadOnWindowBlur = true,
     this.saveMode = WebSaveFileMode.download,
   });

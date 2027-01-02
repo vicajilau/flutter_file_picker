@@ -16,8 +16,10 @@ typedef ProcessFilesCallback =
 
 /// Internal helper class managing the life cycle of an HTML file input session on the web.
 ///
-/// Encapsulates DOM element creation, event listening (`change`, `cancel`, `focus`),
-/// cancel timeout handling, and conversion of selected files.
+/// Encapsulates DOM element creation, event listening (`change` and `cancel`),
+/// and conversion of selected files.
+///
+/// Don't guess a cancellation from the window focus: `change` can come late.
 @internal
 class WebFileInputSession {
   /// Creates a new [WebFileInputSession] instance.
@@ -77,10 +79,6 @@ class WebFileInputSession {
     uploadInput.addEventListener('change', _onFileSelectionListener);
     uploadInput.addEventListener('cancel', _onCancelListener);
 
-    if (webOptions.cancelUploadOnWindowBlur) {
-      window.addEventListener('focus', _onCancelListener);
-    }
-
     _input = uploadInput;
     _clearTargetChildren();
     target.appendChild(uploadInput);
@@ -105,20 +103,9 @@ class WebFileInputSession {
   }
 
   void _onCancel(Event _) {
-    _cleanupListeners(null);
-
-    Future<void>.delayed(const Duration(milliseconds: 500)).then((_) async {
-      if (_eventTriggered) return;
-      _eventTriggered = true;
-
-      // Safari can fire the window `focus` event well before `change` once
-      // the dialog closes. If the input already holds a selection, use it
-      // instead of reporting a cancellation.
-      final input = _input;
-      final files = input?.files;
-      _cleanupListeners(input);
-      await _complete(files != null && files.length > 0 ? files : null);
-    });
+    if (_eventTriggered) return;
+    _eventTriggered = true;
+    _finish(null);
   }
 
   Future<void> _complete(FileList? files) async {
@@ -168,7 +155,6 @@ class WebFileInputSession {
   }
 
   void _cleanupListeners(HTMLInputElement? input) {
-    window.removeEventListener('focus', _onCancelListener);
     if (input != null) {
       input.removeEventListener('change', _onFileSelectionListener);
       input.removeEventListener('cancel', _onCancelListener);

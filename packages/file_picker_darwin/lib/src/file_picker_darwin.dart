@@ -257,7 +257,6 @@ class FilePickerDarwin extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -288,6 +287,10 @@ class FilePickerDarwin extends FilePickerPlatform {
         );
       }
 
+      // Only the macOS panel can limit the file types.
+      final List<String>? extensions = isMacOS
+          ? darwinOptions.saveExtensions
+          : null;
       final String? savedPath = await methodChannel.invokeMethod<String>(
         "save",
         {
@@ -296,9 +299,10 @@ class FilePickerDarwin extends FilePickerPlatform {
           "fileType": mimeType,
           "initialDirectory": initialDirectory,
           "acceptLabel": darwinOptions.acceptLabel,
-          // Only the macOS panel can limit the file types.
-          if (isMacOS && allowedExtensions != null)
-            "allowedExtensions": allowedExtensions,
+          if (extensions != null) ...{
+            "allowedExtensions": extensions,
+            "enforceExtension": darwinOptions.enforceSaveExtension,
+          },
           if (!isMacOS) "bytes": bytes,
         },
       );

@@ -1,10 +1,21 @@
 ## 5.0.0
 
 - **BREAKING CHANGE**: Migrated to `cross_file` 0.4.0. `PlatformFile.xFile` now returns the new `XFile` API. Requires Flutter 3.41 and Dart 3.11. Picked files are read through `cross_file_web`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
+- **BREAKING CHANGE**: Removed the `allowedExtensions` parameter of `saveFile()`, deprecated in 13.x. Implementations must drop it from `saveFile()`; the extensions come from the platform options. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 - **BREAKING CHANGE**: Removed `withData`, `withReadStream` and `readSequential` from `FilePickerWebOptions`, deprecated since 4.1.0. Picked files are no longer read at pick time, use `readAsBytes()` or `readAsByteStream()`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Removed the `bytes` and `readStream` parameters of `WebPlatformFile`.
-- **BREAKING CHANGE**: `getDirectoryPath()` and `saveFile()` take the new `darwinOptions` parameter of `file_picker_platform_interface` 5.0.0. [#1861](https://github.com/vicajilau/flutter_file_picker/issues/1861)
+- **BREAKING CHANGE**: `getDirectoryPath()` takes the new `darwinOptions` parameter of `file_picker_platform_interface` 5.0.0. [#1861](https://github.com/vicajilau/flutter_file_picker/issues/1861)
 - **BREAKING CHANGE**: Requires `file_picker_platform_interface` 5.0.0, which no longer has `skipEntitlementsChecks()`. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
+
+## 4.4.0
+
+- Fixed a picked file being lost, with an empty result, when the browser delivered it more than 500 ms after the window had the focus again. A cancellation is now only taken from the `cancel` event of the file input, so it no longer depends on timing and is reported at once. [#2359](https://github.com/vicajilau/flutter_file_picker/issues/2359)
+- Deprecated `FilePickerWebOptions.cancelUploadOnWindowBlur`, which now has no effect.
+- On a browser without the `cancel` event, such as Safari before 16.4 or Chrome and Edge before 113, a canceled pick stays pending until another one is started, which completes it with an empty result.
+
+## 4.3.0
+
+- Updated to `file_picker_platform_interface` 4.5.0. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
 
 ## 4.2.3
 

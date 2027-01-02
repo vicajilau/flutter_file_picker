@@ -21,14 +21,13 @@ void main() {
   tearDown(() => target.remove());
 
   WebFileInputSession createSession({
-    FilePickerWebOptions webOptions = const FilePickerWebOptions(),
     void Function(FilePickerStatus status)? onFileLoading,
   }) {
     return WebFileInputSession(
       target: target,
       accept: '',
       allowMultiple: false,
-      webOptions: webOptions,
+      webOptions: const FilePickerWebOptions(),
       onFileLoading: onFileLoading,
       processFiles: (files, _) async => [
         for (var i = 0; i < files.length; i++)
@@ -73,31 +72,24 @@ void main() {
     },
   );
 
-  test(
-    'completes with null when the window regains focus without a selection',
-    () async {
-      final result = createSession().start();
+  // #2359: `change` can come hundreds of milliseconds after the window has the
+  // focus again, and nothing bounds how long that takes.
+  test('waits for a change that comes long after the focus', () async {
+    var completed = false;
+    final result = createSession().start()
+      ..whenComplete(() => completed = true).ignore();
+    final input = attachedInput();
 
-      window.dispatchEvent(Event('focus'));
+    window.dispatchEvent(Event('focus'));
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    expect(completed, isFalse);
 
-      expect(await result, isNull);
-      expect(target.childNodes.length, 0);
-    },
-  );
+    selectFile(input, 'late.gpx');
+    input.dispatchEvent(Event('change'));
 
-  test(
-    'uses the selection when focus returns before the change event',
-    () async {
-      final result = createSession().start();
-
-      selectFile(attachedInput(), 'b.png');
-      window.dispatchEvent(Event('focus'));
-
-      final files = await result;
-      expect(files?.single.name, 'b.png');
-      expect(target.childNodes.length, 0);
-    },
-  );
+    expect((await result)?.single.name, 'late.gpx');
+    expect(target.childNodes.length, 0);
+  });
 
   test('notifies status completion even when the user cancels', () async {
     final statuses = <FilePickerStatus>[];
@@ -110,13 +102,12 @@ void main() {
   });
 
   test('completes with null on the input cancel event', () async {
-    final result = createSession(
-      webOptions: const FilePickerWebOptions(cancelUploadOnWindowBlur: false),
-    ).start();
+    final result = createSession().start();
 
     attachedInput().dispatchEvent(Event('cancel'));
 
     expect(await result, isNull);
+    expect(target.childNodes.length, 0);
   });
 
   test('completes with an error when processing the files fails', () async {
@@ -147,9 +138,7 @@ void main() {
           target: target,
           accept: '',
           allowMultiple: false,
-          webOptions: const FilePickerWebOptions(
-            cancelUploadOnWindowBlur: false,
-          ),
+          webOptions: const FilePickerWebOptions(),
           onFileLoading: statuses.add,
           processFiles: (_, _) => processing.future,
         );

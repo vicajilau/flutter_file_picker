@@ -208,7 +208,9 @@ class FilePickerPlugin : MethodCallHandler, FlutterPlugin,
                 } else {
                     CoroutineScope(Dispatchers.IO).launch {
                         try {
-                            val session = SaveStreams.close(id)
+                            val session = SaveStreams.close(id) { target ->
+                                DocumentStream.open(context.contentResolver, target)
+                            }
                             val saved = maybeRenameGenericMimeDuplicate(
                                 context = context,
                                 uri = session.target,
@@ -228,9 +230,10 @@ class FilePickerPlugin : MethodCallHandler, FlutterPlugin,
                 val id = arguments?.get("id") as? Int
                 val context = activity?.applicationContext
                 CoroutineScope(Dispatchers.IO).launch {
-                    // The save failed, so the half written document is removed.
+                    // The document the picker created for this save is
+                    // removed. One that already had content is left alone.
                     val session = id?.let { SaveStreams.abort(it) }
-                    if (session != null && context != null) {
+                    if (session != null && session.isNewDocument && context != null) {
                         try {
                             DocumentsContract.deleteDocument(context.contentResolver, session.target)
                         } catch (e: Exception) {

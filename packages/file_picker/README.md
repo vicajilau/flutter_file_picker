@@ -157,6 +157,22 @@ The iOS and macOS native implementations live under the shared Darwin source tre
 
    * On Android, Linux and Windows it only picked files. Use `pickFiles()` there, and read `path` from each result.
 
+9. **`saveFile()` No Longer Takes `allowedExtensions`**:
+   * Set `saveExtensions` in the platform options instead.
+
+     ```dart
+     // v13
+     await FilePicker.saveFile(fileName: 'report.pdf', allowedExtensions: ['pdf']);
+
+     // v14
+     await FilePicker.saveFile(
+       fileName: 'report.pdf',
+       darwinOptions: DarwinOptions(saveExtensions: ['pdf']),
+       windowsOptions: WindowsOptions(saveExtensions: ['pdf']),
+       linuxOptions: LinuxOptions(saveExtensions: ['pdf']),
+     );
+     ```
+
 ## Migrating to v13
 
 1. **`PlatformFile.length()` Returns `Future<int?>`**:
@@ -168,7 +184,7 @@ The iOS and macOS native implementations live under the shared Darwin source tre
 2. **Removed Parameters Deprecated Since v12**:
    * `allowMultiple`, `withData`, `withReadStream`, and `readSequential` on `pickFiles()`: use `pickFile()` for single-file selection, and `PlatformFile.readAsBytes()`/`readAsByteStream()` to read file data.
    * `lockParentWindow` on `pickFiles()`/`pickFile()`/`getDirectoryPath()`/`saveFile()`: use `WindowsOptions.lockParentWindow` or `LinuxOptions.lockParentWindow`.
-   * `cancelUploadOnWindowBlur` on `pickFiles()`/`pickFile()`: pass `webOptions: FilePickerWebOptions(cancelUploadOnWindowBlur: false)`. `FilePickerWebOptions` lives in `package:file_picker_web`, so add it as a direct dependency to import it.
+   * `cancelUploadOnWindowBlur` on `pickFiles()`/`pickFile()`: remove it. A cancellation is taken from the `cancel` event of the browser, and the option of the same name in `FilePickerWebOptions` is deprecated and has no effect.
    * `androidSafOptions` on `pickFiles()`/`pickFile()`/`getDirectoryPath()`: use `androidOptions`.
 
 ## Migrating to v12

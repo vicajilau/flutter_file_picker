@@ -183,14 +183,11 @@ abstract final class FilePicker {
   /// The [mimeType] parameter specifies the MIME type of the file (e.g. `application/pdf`).
   /// The [dialogTitle], if provided, will be used as the title for the save file dialog.
   /// The [initialDirectory], if provided, will be used as the initial directory path for the save file dialog.
-  /// The [allowedExtensions], if provided, are the file types the dialog offers, without a
-  /// leading dot (e.g. `['jpg', 'png']`). Only macOS and Windows use it. The user can pick any of
-  /// them by typing the extension, and the first one is added when none is typed. The other
-  /// platforms ignore it. Without it, macOS accepts the extension of [fileName].
-  ///
-  /// When the user types another extension, both force one of the listed ones, so `Report.pdf`
-  /// is saved as `Report.pdf.jpg`. The plugin does not convert [bytes], so check the extension of
-  /// the returned [Uri] if the app writes a different format for each one.
+  /// To offer a list of file types, set `saveExtensions` in [darwinOptions], [windowsOptions] or
+  /// [linuxOptions]. On macOS and Windows it also forces one of the listed extensions onto the
+  /// name by default, so `Report.pdf` is saved as `Report.pdf.jpg`. The plugin does not convert
+  /// [bytes], so check the extension of the returned [Uri] if the app writes a different format
+  /// for each one. Set `enforceSaveExtension` to `false` to only filter.
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   /// Only Android, iOS and macOS report it. Linux, Windows and web never call it.
   ///
@@ -218,7 +215,6 @@ abstract final class FilePicker {
     String mimeType = 'application/octet-stream',
     String? dialogTitle,
     String? initialDirectory,
-    List<String>? allowedExtensions,
     void Function(FilePickerStatus status)? onFileSaving,
     DarwinOptions darwinOptions = const DarwinOptions(),
     WindowsOptions windowsOptions = const WindowsOptions(),
@@ -231,7 +227,6 @@ abstract final class FilePicker {
       mimeType: mimeType,
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
-      allowedExtensions: allowedExtensions,
       onFileSaving: onFileSaving,
       darwinOptions: darwinOptions,
       windowsOptions: windowsOptions,
@@ -259,8 +254,13 @@ abstract final class FilePicker {
   /// The [onFileSaving] callback, if provided, is triggered when the save dialog changes status.
   ///
   /// Returns the [Uri] of the saved file, or `null` if the user canceled the operation.
-  /// If [data] throws or the file cannot be written, the temporary file is
-  /// removed where the platform allows it, and the error is thrown.
+  /// If [data] throws or the file cannot be written, the error is thrown. A new
+  /// file is removed where the platform allows it. A file the user chose to
+  /// replace is kept, and it is only written once all of [data] has arrived.
+  ///
+  /// Replacing a file needs free space for a temporary copy of [data] as well
+  /// as for the file. A failure while the file is being written, such as a full
+  /// disk, can leave it incomplete.
   ///
   /// Throws an [UnsupportedError] if [supportsSaveFileFromStream] is `false`.
   static Future<Uri?> saveFileFromStream({
