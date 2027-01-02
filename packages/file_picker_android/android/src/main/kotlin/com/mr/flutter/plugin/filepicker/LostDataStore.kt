@@ -27,20 +27,39 @@ object LostDataStore {
         val androidSafOptions: HashMap<*, *>?
     )
 
-    // True while the result of a restored request is being processed, which
-    // includes copying the picked files and can take a while.
-    private var restoring = false
+    /**
+     * A request being restored. It remembers the pick it belongs to, so its
+     * result can be dropped if a newer pick has started since.
+     */
+    class Restore internal constructor(
+        val request: PendingRequest,
+        internal val generation: Int
+    )
 
-    // A retrieveLostData call that arrived while restoring. It is answered
-    // once the restored result has been stored.
-    private var waitingResult: MethodChannel.Result? = null
+    // Counts the picks started. A restored result is only kept while no newer
+    // pick has started, as only the most recent lost pick is kept.
+    private var generation = 0
 
-    /** Whether the result of a restored request is being processed. */
-    val isRestoring: Boolean
-        @Synchronized get() = restoring
+    // How many restored results are being processed, which includes copying
+    // the picked files and can take a while.
+    private var restoring = 0
 
+    // The retrieveLostData calls that arrived while restoring. They are
+    // answered once the restored results have been stored.
+    private val waitingResults = mutableListOf<MethodChannel.Result>()
+
+    /**
+     * Stores the request of a pick that is starting. A lost result that was
+     * never retrieved belongs to an older pick, so it is dropped, as only the
+     * most recent lost pick is kept.
+     */
+    @Synchronized
     fun saveRequest(context: Context, request: PendingRequest) {
-        prefs(context).edit().putString(KEY_REQUEST, encodeRequest(request)).apply()
+        generation++
+        prefs(context).edit()
+            .putString(KEY_REQUEST, encodeRequest(request))
+            .remove(KEY_RESULT)
+            .apply()
     }
 
     fun clearRequest(context: Context) {
@@ -49,29 +68,44 @@ object LostDataStore {
 
     /**
      * Starts restoring the request whose activity was destroyed while the
-     * picker was open, and returns its options, or `null` if there is none.
+     * picker was open, or returns `null` if there is none. The request is
+     * removed here, so it cannot be mistaken for the one of a newer pick.
      */
     @Synchronized
-    fun beginRestore(context: Context): PendingRequest? {
+    fun beginRestore(context: Context): Restore? {
         val request = loadRequest(context) ?: return null
-        restoring = true
-        return request
+        clearRequest(context)
+        restoring++
+        return Restore(request, generation)
     }
 
     /**
      * Stores the files of the restored request, or nothing if the pick was
-     * cancelled ([files] is `null`), and finishes restoring.
+     * cancelled ([files] is `null`) or a newer pick has started, and finishes
+     * restoring.
      */
     @Synchronized
-    fun finishRestore(context: Context, files: List<FileInfo>?) {
-        if (files != null) saveFiles(context, files) else clearRequest(context)
+    fun finishRestore(context: Context, restore: Restore, files: List<FileInfo>?) {
+        if (files != null && !isSuperseded(restore)) {
+            saveFiles(context, files)
+        }
         endRestore(context)
     }
 
-    /** Stores the error of the restored request and finishes restoring. */
+    /**
+     * Stores the error of the restored request, unless a newer pick has
+     * started, and finishes restoring.
+     */
     @Synchronized
-    fun finishRestoreWithError(context: Context, code: String, message: String?) {
-        saveError(context, code, message)
+    fun finishRestoreWithError(
+        context: Context,
+        restore: Restore,
+        code: String,
+        message: String?
+    ) {
+        if (!isSuperseded(restore)) {
+            saveError(context, code, message)
+        }
         endRestore(context)
     }
 
@@ -81,18 +115,22 @@ object LostDataStore {
      */
     @Synchronized
     fun retrieve(context: Context, result: MethodChannel.Result) {
-        if (restoring) {
-            waitingResult = result
+        if (restoring > 0) {
+            waitingResults.add(result)
         } else {
             result.success(takeResult(context))
         }
     }
 
+    private fun isSuperseded(restore: Restore): Boolean = restore.generation != generation
+
     private fun endRestore(context: Context) {
-        restoring = false
-        waitingResult?.let {
-            waitingResult = null
-            it.success(takeResult(context))
+        restoring = (restoring - 1).coerceAtLeast(0)
+        if (restoring == 0 && waitingResults.isNotEmpty()) {
+            // The first call gets the result, which is delivered once.
+            val waiting = waitingResults.toList()
+            waitingResults.clear()
+            waiting.forEach { it.success(takeResult(context)) }
         }
     }
 
@@ -123,10 +161,7 @@ object LostDataStore {
     }
 
     private fun storeResult(context: Context, raw: String) {
-        prefs(context).edit()
-            .putString(KEY_RESULT, raw)
-            .remove(KEY_REQUEST)
-            .apply()
+        prefs(context).edit().putString(KEY_RESULT, raw).apply()
     }
 
     private fun prefs(context: Context) =

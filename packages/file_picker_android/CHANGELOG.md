@@ -1,6 +1,8 @@
 ## 2.4.2
 
 - Fixed `onFileLoading` and `onFileSaving` reporting `FilePickerStatus.done` twice for every pick and save since 2.1.5. [#2397](https://github.com/vicajilau/flutter_file_picker/issues/2397)
+- Fixed `retrieveLostData()` returning the files of an older lost pick after a newer pick had started. A lost pick that was never retrieved is now dropped when another pick starts. [#2401](https://github.com/vicajilau/flutter_file_picker/issues/2401)
+- Fixed a pick started while the files of a lost pick were still being copied. It returned the files of the lost pick, dropped the file the user chose and left `retrieveLostData()` waiting forever. The result of a lost pick is now kept apart from the pick in progress and dropped if a newer pick has started. [#2402](https://github.com/vicajilau/flutter_file_picker/issues/2402)
 
 ## 2.4.1
 
