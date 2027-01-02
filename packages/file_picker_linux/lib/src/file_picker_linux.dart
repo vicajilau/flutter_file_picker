@@ -160,7 +160,7 @@ class FilePickerLinux extends FilePickerPlatform {
   }
 
   /// Shows the save dialog and returns the chosen path, or `null` if the user
-  /// canceled it. Nothing is written.
+  /// canceled it.
   @visibleForTesting
   Future<String?> showSaveDialog({
     required String fileName,
