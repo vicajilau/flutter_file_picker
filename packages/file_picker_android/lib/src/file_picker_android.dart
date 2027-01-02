@@ -103,12 +103,18 @@ class FilePickerAndroid extends FilePickerPlatform {
       _ => const <String>[],
     };
     StreamSubscription<Object?>? eventSubscription;
+    // The native side reports the end of a pick itself, also when it is
+    // canceled or fails. The call only adds it when that did not happen.
+    var reportedDone = false;
 
     try {
       if (onFileLoading != null) {
         eventSubscription = _statusEvents.listen(
           (data) {
             if (data is! bool) return;
+            if (!data) {
+              reportedDone = true;
+            }
             onFileLoading(
               data ? FilePickerStatus.picking : FilePickerStatus.done,
             );
@@ -145,7 +151,9 @@ class FilePickerAndroid extends FilePickerPlatform {
       return platformFiles;
     } finally {
       await eventSubscription?.cancel();
-      onFileLoading?.call(FilePickerStatus.done);
+      if (!reportedDone) {
+        onFileLoading?.call(FilePickerStatus.done);
+      }
     }
   }
 
@@ -257,12 +265,17 @@ class FilePickerAndroid extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     StreamSubscription<Object?>? eventSubscription;
+    // As in the pick, the native side reports the end of the save itself.
+    var reportedDone = false;
     try {
       if (onFileSaving != null) {
         onFileSaving(FilePickerStatus.picking);
         eventSubscription = _statusEvents.listen(
           (data) {
             if (data is! bool) return;
+            if (!data) {
+              reportedDone = true;
+            }
             onFileSaving(
               data ? FilePickerStatus.picking : FilePickerStatus.done,
             );
@@ -286,7 +299,9 @@ class FilePickerAndroid extends FilePickerPlatform {
     } finally {
       // Also when saving fails, so the app does not stay in the picking state.
       await eventSubscription?.cancel();
-      onFileSaving?.call(FilePickerStatus.done);
+      if (!reportedDone) {
+        onFileSaving?.call(FilePickerStatus.done);
+      }
     }
   }
 

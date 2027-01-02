@@ -9,6 +9,10 @@
 - `pickDirectory()`, added in 4.3.0, also takes `darwinOptions` and passes it on to `getDirectoryPath()`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 - **BREAKING CHANGE**: Removed `FilePickerPlatform.pickFileAndDirectoryPaths()`. It is now only on `FilePickerDarwin`. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 
+## 4.6.0
+
+- Added `package:file_picker_platform_interface/internal.dart`, with the code the desktop platform packages share to write `saveFileFromStream()` data. It is not part of the public API.
+
 ## 4.5.0
 
 - Added a `darwinOptions` parameter to `saveFile()` and `saveFileFromStream()`. Implementations must add it to their overrides. [#2373](https://github.com/vicajilau/flutter_file_picker/issues/2373)
