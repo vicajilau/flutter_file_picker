@@ -89,24 +89,36 @@ object FileUtils {
                  }
             }
 
-            val files = mutableListOf<FileInfo>()
+            fun read(uri: Uri?, compresses: Boolean): FileInfo {
+                requireNotNull(uri) { "The picker gave no URI for this item." }
+                val source = if (compresses) processUri(activity, uri, compressionQuality) else uri
+                return openFileStream(activity, source, hasSafOptions, isReadWrite, copiesToCache)
+            }
+
+            fun failure(index: Int, uri: Uri?, error: Exception): PickedFiles.Failure {
+                Log.e(TAG, "Failed to read picked file #$index: $uri", error)
+                return PickedFiles.Failure(index, uri?.let { getFileName(it, activity) }, uri?.toString(), error)
+            }
+
+            // The grants are persisted only once every item was read: a pick
+            // that fails returns none of the files it did read, so the app
+            // could never release their grants.
+            fun pick(uris: List<Uri?>, compresses: Boolean) {
+                val outcome = PickedFiles.of(uris, { read(it, compresses) }, ::failure)
+                if (outcome.failures.isEmpty()) uris.forEach { it?.let(::maybeTakePersistableUriPermission) }
+                finishPick(outcome)
+            }
 
             try {
                 when {
                     data.clipData != null -> {
-                        for (i in 0 until data.clipData!!.itemCount) {
-                            var uri = data.clipData!!.getItemAt(i).uri
-                            maybeTakePersistableUriPermission(uri)
-                            uri = processUri(activity, uri, compressionQuality)
-                            addFile(activity, uri, files, hasSafOptions, isReadWrite, copiesToCache)
-                        }
-                        handleFileResult(files)
+                        val clip = data.clipData!!
+                        pick((0 until clip.itemCount).map { clip.getItemAt(it).uri }, compresses = true)
                     }
 
                     data.data != null -> {
-                        var uri = processUri(activity, data.data!!, compressionQuality)
-
                         if (type == "dir") {
+                            var uri = processUri(activity, data.data!!, compressionQuality)
                             maybeTakePersistableUriPermission(data.data!!)
                             if (androidSafOptions != null) {
                                 finishWithSuccess(data.data!!.toString())
@@ -123,20 +135,17 @@ object FileUtils {
                                 }
                             }
                         } else {
-                            maybeTakePersistableUriPermission(data.data!!)
-                            addFile(activity, uri, files, hasSafOptions, isReadWrite, copiesToCache)
-                            handleFileResult(files)
+                            pick(listOf(data.data!!), compresses = true)
                         }
                     }
 
-                    data.extras?.containsKey("selectedItems") == true -> {
-                        val fileUris = getSelectedItems(data.extras!!)
-                        fileUris?.filterIsInstance<Uri>()?.forEach { uri ->
-                            maybeTakePersistableUriPermission(uri)
-                            addFile(activity, uri, files, hasSafOptions, isReadWrite, copiesToCache)
-                        }
-                        handleFileResult(files)
-                    }
+                    // Samsung Gallery answers the "multi-pick" extra with
+                    // "selectedItems" (#846). Those items have never been
+                    // compressed. One that is not a URI is a failure of its own.
+                    data.extras?.containsKey("selectedItems") == true -> pick(
+                        getSelectedItems(data.extras!!).orEmpty().map { it as? Uri },
+                        compresses = false
+                    )
 
                     else -> finishWithError(
                         "unknown_activity",
@@ -150,6 +159,7 @@ object FileUtils {
                     "Selected files are too large to process."
                 )
             } catch (e: Exception) {
+                Log.e(TAG, "Failed to process the picked files.", e)
                 finishWithError("file_picker_error", e.message ?: "Unknown error")
             }
         }
@@ -163,6 +173,19 @@ object FileUtils {
         val data = bytes ?: throw IOException("No file bytes were provided to the save operation.")
         SaveFileWriter.write(DocumentStream.open(context.contentResolver, uri), data)
         return uri
+    }
+
+    /**
+     * Answers a pick with its files or, when any picked item could not be
+     * read, fails it with `load_failed`, the code iOS uses: its message names
+     * each such item and why, and its details list them as
+     * [PickedFiles.Failure] maps. The copies made of the items that were read
+     * are deleted then, since the app is never told where they are.
+     */
+    internal fun FilePickerDelegate.finishPick(outcome: PickedFiles.Outcome) {
+        if (outcome.failures.isEmpty()) return handleFileResult(outcome.files)
+        outcome.files.forEach { file -> file.path?.let { PickerPaths.discardCachedFile(activity.cacheDir, it) } }
+        finishWithError("load_failed", outcome.message, outcome.details)
     }
 
     private fun FilePickerDelegate.handleFileResult(files: List<FileInfo>) {
@@ -479,19 +502,6 @@ object FileUtils {
         }
     }
 
-    private fun addFile(
-        activity: Activity,
-        uri: Uri,
-        files: MutableList<FileInfo>,
-        hasSafOptions: Boolean = false,
-        isReadWrite: Boolean = false,
-        copiesToCache: Boolean = true
-    ) {
-        openFileStream(activity, uri, hasSafOptions, isReadWrite, copiesToCache)?.let { file ->
-            files.add(file)
-        }
-    }
-
     @Suppress("deprecation")
     private fun getSelectedItems(bundle: Bundle): ArrayList<Parcelable>? {
         if (Build.VERSION.SDK_INT >= 33) {
@@ -650,42 +660,38 @@ object FileUtils {
 
     @JvmStatic
     fun compressImage(originalImageUri: Uri, compressionQuality: Int, context: Context): Uri {
-        try {
-            // First pass: decode only the image bounds so a subsampling factor
-            // can be computed without loading the full bitmap into memory.
-            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            val boundsStream = context.contentResolver.openInputStream(originalImageUri)
-                ?: throw IOException("Cannot open selected image: $originalImageUri")
-            boundsStream.use { BitmapFactory.decodeStream(it, null, boundsOptions) }
+        // First pass: decode only the image bounds so a subsampling factor
+        // can be computed without loading the full bitmap into memory.
+        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val boundsStream = context.contentResolver.openInputStream(originalImageUri)
+            ?: throw IOException("Cannot open selected image: $originalImageUri")
+        boundsStream.use { BitmapFactory.decodeStream(it, null, boundsOptions) }
 
-            val decodeOptions = BitmapFactory.Options().apply {
-                inSampleSize = calculateInSampleSize(
-                    boundsOptions,
-                    MAX_COMPRESSED_IMAGE_DIMENSION,
-                    MAX_COMPRESSED_IMAGE_DIMENSION
-                )
-            }
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(
+                boundsOptions,
+                MAX_COMPRESSED_IMAGE_DIMENSION,
+                MAX_COMPRESSED_IMAGE_DIMENSION
+            )
+        }
 
-            val imageStream = context.contentResolver.openInputStream(originalImageUri)
-                ?: throw IOException("Cannot reopen selected image: $originalImageUri")
-            return imageStream.use { input ->
-                val bitmap = BitmapFactory.decodeStream(input, null, decodeOptions)
-                    ?: throw IOException("Failed to decode image: $originalImageUri")
-                try {
-                    val format = getCompressFormat(context, originalImageUri)
-                    val compressedFile = createImageFile(context, format)
-                    CompressedBitmapWriter.write(compressedFile) { output ->
-                        bitmap.compress(format, compressionQuality, output)
-                    }
-                    Uri.fromFile(compressedFile)
-                } finally {
-                    // Bitmap pixel storage can be many tens of MB; release it
-                    // promptly rather than retaining it until a later GC.
-                    bitmap.recycle()
+        val imageStream = context.contentResolver.openInputStream(originalImageUri)
+            ?: throw IOException("Cannot reopen selected image: $originalImageUri")
+        return imageStream.use { input ->
+            val bitmap = BitmapFactory.decodeStream(input, null, decodeOptions)
+                ?: throw IOException("Failed to decode image: $originalImageUri")
+            try {
+                val format = getCompressFormat(context, originalImageUri)
+                val compressedFile = createImageFile(context, format)
+                CompressedBitmapWriter.write(compressedFile) { output ->
+                    bitmap.compress(format, compressionQuality, output)
                 }
+                Uri.fromFile(compressedFile)
+            } finally {
+                // Bitmap pixel storage can be many tens of MB; release it
+                // promptly rather than retaining it until a later GC.
+                bitmap.recycle()
             }
-        } catch (e: IOException) {
-            throw RuntimeException(e)
         }
     }
 
@@ -743,6 +749,12 @@ object FileUtils {
         return true
     }
 
+    /**
+     * Describes the picked document at [uri]. When [copiesToCache] is false, a
+     * content URI is handed back as it is, without being opened, so a
+     * document that cannot be read is not detected. Anything else is copied
+     * into the cache, and whatever kept the copy from being made is thrown.
+     */
     @JvmStatic
     fun openFileStream(
         context: Context,
@@ -750,7 +762,7 @@ object FileUtils {
         hasSafOptions: Boolean = false,
         isReadWrite: Boolean = false,
         copiesToCache: Boolean = true
-    ): FileInfo? {
+    ): FileInfo {
         val fileInfo = FileInfo.Builder()
         val fileName = getFileName(uri, context)
 
@@ -787,10 +799,8 @@ object FileUtils {
             }
         } catch (e: Exception) {
             // A failed copy must never be reused as a valid cached document.
-            file.delete()
-            file.parentFile?.delete()
-            Log.e(TAG, "Failed to retrieve and cache file: " + e.message, e)
-            return null
+            PickerPaths.discardCachedFile(context.cacheDir, path)
+            throw e
         }
 
         fileInfo

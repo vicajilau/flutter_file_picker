@@ -43,13 +43,29 @@ internal object PickerPaths {
      * file outside that directory.
      */
     fun uniqueCachedFile(cacheDir: File, fileName: String?): File {
-        val root = File(cacheDir, "file_picker").canonicalFile
+        val root = cacheRoot(cacheDir)
         val directory = File(root, UUID.randomUUID().toString()).canonicalFile
         val file = File(directory, fileName ?: "unamed").canonicalFile
         return file.takeIf {
             directory.parentFile == root && it.path.startsWith(directory.path + File.separator)
         } ?: throw SecurityException("Path traversal detected. Escaping the intended cache directory is not allowed.")
     }
+
+    /**
+     * Deletes the copy at [path] that [uniqueCachedFile] made under
+     * [cacheDir], with the directory made for it. Anything else, such as the
+     * content URI of a document that was not copied, is left alone. Returns
+     * whether it deleted anything.
+     */
+    fun discardCachedFile(cacheDir: File, path: String): Boolean {
+        if (path.contains("://")) return false
+        val root = cacheRoot(cacheDir)
+        var directory: File? = File(path).canonicalFile.parentFile
+        while (directory != null && directory.parentFile != root) directory = directory.parentFile
+        return directory?.deleteRecursively() ?: false
+    }
+
+    private fun cacheRoot(cacheDir: File) = File(cacheDir, "file_picker").canonicalFile
 
     /** The path of the volume, without a trailing separator. */
     private fun getVolumePath(treeDocumentId: String, externalStorageDirectory: String): String {

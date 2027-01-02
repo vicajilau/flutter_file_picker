@@ -196,15 +196,19 @@ class FilePickerDelegate(
         clearPendingResult()
     }
 
-    fun finishWithError(errorCode: String, errorMessage: String?) {
+    fun finishWithError(
+        errorCode: String,
+        errorMessage: String?,
+        errorDetails: List<Map<String, Any?>>? = null
+    ) {
         dispatchEventStatus(false)
         val context = activity.applicationContext
         if (isLostResult()) {
-            LostDataStore.finishRestoreWithError(context, errorCode, errorMessage)
+            LostDataStore.finishRestoreWithError(context, errorCode, errorMessage, errorDetails)
             return
         }
         LostDataStore.clearRequest(context)
-        pendingResult?.error(errorCode, errorMessage, null)
+        pendingResult?.error(errorCode, errorMessage, errorDetails)
         clearPendingResult()
     }
 

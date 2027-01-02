@@ -70,8 +70,13 @@ object LostDataStore {
 
     /** Stores the error of the restored request and finishes restoring. */
     @Synchronized
-    fun finishRestoreWithError(context: Context, code: String, message: String?) {
-        saveError(context, code, message)
+    fun finishRestoreWithError(
+        context: Context,
+        code: String,
+        message: String?,
+        details: List<Map<String, Any?>>?
+    ) {
+        saveError(context, code, message, details)
         endRestore(context)
     }
 
@@ -107,8 +112,13 @@ object LostDataStore {
     }
 
     /** Stores the error of an orphaned pick, replacing any previous one. */
-    private fun saveError(context: Context, code: String, message: String?) {
-        storeResult(context, encodeError(code, message))
+    private fun saveError(
+        context: Context,
+        code: String,
+        message: String?,
+        details: List<Map<String, Any?>>?
+    ) {
+        storeResult(context, encodeError(code, message, details))
     }
 
     /**
@@ -158,8 +168,15 @@ object LostDataStore {
         return JSONObject().put("files", array).toString()
     }
 
-    internal fun encodeError(code: String, message: String?): String =
-        JSONObject().put("errorCode", code).put("errorMessage", message).toString()
+    internal fun encodeError(
+        code: String,
+        message: String?,
+        details: List<Map<String, Any?>>? = null
+    ): String = JSONObject()
+        .put("errorCode", code)
+        .put("errorMessage", message)
+        .put("errorDetails", details?.let { maps -> JSONArray(maps.map { JSONObject(it) }) })
+        .toString()
 
     /** Reads a stored result back as a method channel map, or `null`. */
     internal fun decodeResult(raw: String): HashMap<String, Any?>? = try {

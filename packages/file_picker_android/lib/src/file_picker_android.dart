@@ -233,6 +233,7 @@ class FilePickerAndroid extends FilePickerPlatform {
         exception: PlatformException(
           code: code,
           message: data['errorMessage'] as String?,
+          details: data['errorDetails'],
         ),
       );
     }
