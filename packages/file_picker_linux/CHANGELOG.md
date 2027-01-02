@@ -8,6 +8,10 @@
 - **BREAKING CHANGE**: Requires `file_picker_platform_interface` 5.0.0, which no longer has `skipEntitlementsChecks()`. [#2246](https://github.com/vicajilau/flutter_file_picker/pull/2246)
 - **BREAKING CHANGE**: Removed `pickFileAndDirectoryPaths()`, which only picked files here, as `pickFiles()` does. [#2224](https://github.com/vicajilau/flutter_file_picker/issues/2224)
 
+## 2.2.0
+
+- Added `saveFileFromStream()` on Linux. The data is only read after a location is chosen, and a replaced file is kept if the data fails. [#2368](https://github.com/vicajilau/flutter_file_picker/issues/2368)
+
 ## 2.1.0
 
 - `saveFile()` filters the save dialog by `LinuxOptions.saveExtensions`.

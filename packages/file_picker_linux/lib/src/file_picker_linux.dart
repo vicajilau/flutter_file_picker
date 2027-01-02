@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'file_picker_linux_options.dart';
 import 'filters.dart';
 import 'linux_platform_file.dart';
+import 'package:file_picker_platform_interface/internal.dart';
 import 'xdp_filechooser.dart';
 import 'xdp_request.dart';
 
@@ -144,18 +145,14 @@ class FilePickerLinux extends FilePickerPlatform {
     return (await _awaitPaths(replyPath))?.firstOrNull;
   }
 
-  @override
-  Future<Uri?> saveFile({
+  /// Shows the save dialog and returns the chosen path, or `null` if the user
+  /// canceled it.
+  @visibleForTesting
+  Future<String?> showSaveDialog({
     required String fileName,
-    required Uint8List bytes,
-    required String mimeType,
     String? dialogTitle,
     String? initialDirectory,
-    void Function(FilePickerStatus status)? onFileSaving,
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const FilePickerLinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
+    required LinuxOptions linuxOptions,
   }) async {
     final options = resolveOptions(linuxOptions);
     final extensions = options.saveExtensions;
@@ -174,7 +171,60 @@ class FilePickerLinux extends FilePickerPlatform {
       ),
     );
 
-    final savedFilePath = (await _awaitPaths(replyPath))?.firstOrNull;
+    return (await _awaitPaths(replyPath))?.firstOrNull;
+  }
+
+  @override
+  bool get supportsSaveFileFromStream => true;
+
+  @override
+  Future<Uri?> saveFileFromStream({
+    required String fileName,
+    required Stream<Uint8List> data,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    void Function(FilePickerStatus status)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const FilePickerLinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    onFileSaving?.call(FilePickerStatus.picking);
+    try {
+      final path = await showSaveDialog(
+        fileName: fileName,
+        dialogTitle: dialogTitle,
+        initialDirectory: initialDirectory,
+        linuxOptions: linuxOptions,
+      );
+      if (path == null) return null;
+      await writeStreamToFile(File(path), data);
+      return Uri.file(path);
+    } finally {
+      onFileSaving?.call(FilePickerStatus.done);
+    }
+  }
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    void Function(FilePickerStatus status)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const FilePickerLinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    final savedFilePath = await showSaveDialog(
+      fileName: fileName,
+      dialogTitle: dialogTitle,
+      initialDirectory: initialDirectory,
+      linuxOptions: linuxOptions,
+    );
 
     if (savedFilePath != null) {
       final file = File(savedFilePath);
